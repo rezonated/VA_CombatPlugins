@@ -5,3 +5,7 @@ Saved/
 
 # UAT build output of VA_ComboSequencerTests/Build/Scripts
 obj/
+
+# Markdown stays out of git except README.md files
+*.md
+!README.md

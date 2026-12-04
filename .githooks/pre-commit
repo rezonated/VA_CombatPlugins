@@ -1,0 +1,8 @@
+#!/bin/sh
+# Markdown files other than README.md stay out of git
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -iE '\.md$' | grep -vE '(^|/)README\.md$')
+if [ -n "$bad" ]; then
+	echo "Commit blocked: README.md is the only Markdown file git may hold. Unstage:" >&2
+	echo "$bad" >&2
+	exit 1
+fi

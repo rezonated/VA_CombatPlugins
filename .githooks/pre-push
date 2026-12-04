@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuses a push when any commit in the pushed history adds a Markdown file other than README.md
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+	[ "$local_sha" = "$zero" ] && continue
+	bad=$(git log --format= --name-only --diff-filter=ACR "$local_sha" | grep -iE '\.md$' | grep -vE '(^|/)README\.md$' | sort -u)
+	if [ -n "$bad" ]; then
+		echo "Push blocked: the history of $local_ref holds Markdown files other than README.md:" >&2
+		echo "$bad" >&2
+		exit 1
+	fi
+done
+exit 0

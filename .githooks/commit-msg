@@ -1,0 +1,15 @@
+#!/bin/sh
+# Commit messages are not hard-wrapped: the subject, a blank line, then one line per paragraph. List items and trailers take one line each.
+awk '
+/^#/ { next }
+/^[[:space:]]*$/ { lines = 0; next }
+{
+	lines++
+	if ($0 ~ /^[[:space:]]*([-*]|[0-9]+[.)])[[:space:]]/ || $0 ~ /^[A-Za-z][A-Za-z-]*: [^[:space:]]/) { lines = 1 }
+	if (lines > 1) { bad = 1 }
+}
+END { exit bad }
+' "$1" || {
+	echo "Commit blocked: the message has a hard-wrapped paragraph. Write each paragraph on one line." >&2
+	exit 1
+}

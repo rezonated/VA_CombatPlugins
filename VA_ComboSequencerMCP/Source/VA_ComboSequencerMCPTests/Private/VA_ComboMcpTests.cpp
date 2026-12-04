@@ -25,7 +25,12 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Subsystems/AssetEditorSubsystem.h"
+#include "Misc/EngineVersionComparison.h"
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+#include "ToolsetRegistry/ToolsetRegistry.h"
+#else
 #include "ToolsetRegistry/ToolsetRegistrySubsystem.h"
+#endif
 #include "UObject/Package.h"
 #include "VA_ComboBreakpointSettings.h"
 
@@ -36,6 +41,17 @@ namespace VA_ComboMcpTests
 	const TCHAR* TestRoot = TEXT("/Temp/VA_ComboSequencerMCPTests");
 	const TCHAR* InputActionPackage = TEXT("/Temp/VA_ComboSequencerMCPTests/IA_McpTest");
 	const TCHAR* InputActionPath = TEXT("/Temp/VA_ComboSequencerMCPTests/IA_McpTest.IA_McpTest");
+
+	// UE 5.9 replaced the toolset registry editor subsystem with the FToolsetRegistry singleton
+	UE::ToolsetRegistry::FToolsetRegistry* GetToolsetRegistry()
+	{
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+		return UE::ToolsetRegistry::FToolsetRegistry::Get();
+#else
+		UToolsetRegistrySubsystem* Subsystem = GEditor ? GEditor->GetEditorSubsystem<UToolsetRegistrySubsystem>() : nullptr;
+		return Subsystem ? &Subsystem->ToolsetRegistry : nullptr;
+#endif
+	}
 
 	FString WriteJson(const TSharedRef<FJsonObject>& Object)
 	{
@@ -102,15 +118,15 @@ namespace VA_ComboMcpTests
 	FToolResult CallTool(const TCHAR* Tool, std::initializer_list<FArg> Args)
 	{
 		FToolResult Result;
-		UToolsetRegistrySubsystem* Subsystem = GEditor ? GEditor->GetEditorSubsystem<UToolsetRegistrySubsystem>() : nullptr;
-		if (!Subsystem)
+		UE::ToolsetRegistry::FToolsetRegistry* Registry = GetToolsetRegistry();
+		if (!Registry)
 		{
 			Result.Text = TEXT("no toolset registry");
 			return Result;
 		}
 
 		const TFuture<TValueOrError<FString, FString>> Future =
-			Subsystem->ToolsetRegistry.ExecuteTool(UE::ToolsetRegistry::FToolDescriptor{ToolsetName, Tool}, WriteJson(MakeArgs(Args)));
+			Registry->ExecuteTool(UE::ToolsetRegistry::FToolDescriptor{ToolsetName, Tool}, WriteJson(MakeArgs(Args)));
 		if (!Future.IsReady())
 		{
 			Result.Text = TEXT("the tool did not finish within the call");
@@ -244,11 +260,14 @@ namespace VA_ComboMcpTests
 
 		TEST_METHOD(ToolsetIsRegistered)
 		{
-			UToolsetRegistrySubsystem* Subsystem = GEditor->GetEditorSubsystem<UToolsetRegistrySubsystem>();
-			const TSharedPtr<UE::ToolsetRegistry::FToolset> Toolset = Subsystem->ToolsetRegistry.Find(ToolsetName);
+			const TSharedPtr<UE::ToolsetRegistry::FToolset> Toolset = GetToolsetRegistry()->Find(ToolsetName);
 			ASSERT_THAT(IsTrue(Toolset.IsValid(), TEXT("the toolset is registered")));
 
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+			const TSharedPtr<FJsonObject> Schema = Toolset->GetJsonSchema().GetJsonObject();
+#else
 			const TSharedPtr<FJsonObject> Schema = ParseJson(Toolset->GetJsonSchema());
+#endif
 			ASSERT_THAT(IsTrue(Schema.IsValid()));
 			TArray<FString> Names;
 			for (const TSharedPtr<FJsonValue>& Tool : Schema->GetArrayField(TEXT("tools")))
@@ -1066,11 +1085,19 @@ namespace VA_ComboMcpTests
 			Module.RefreshTools();
 			if (!Module.GetServer())
 			{
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+				Module.StartServer(TestPort, Settings->ServerUrlPath);
+#else
 				Module.StartServer(TestPort);
+#endif
 				bStartedServer = true;
 			}
 			ASSERT_THAT(IsNotNull(Module.GetServer(), TEXT("the server runs")));
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+			Port = Module.GetServer()->GetPort();
+#else
 			Port = Module.GetServer()->GetServerPort();
+#endif
 			Asset = FString::Printf(TEXT("%s/S%s/CG_Http"), TestRoot, *FGuid::NewGuid().ToString());
 
 			const TSharedRef<FJsonObject> ClientInfo = MakeShared<FJsonObject>();
@@ -1193,19 +1220,36 @@ namespace VA_ComboMcpTests
 
 					GetMutableDefault<UModelContextProtocolSettings>()->bEnableToolSearch = true;
 					IModelContextProtocolModule::GetChecked().RefreshTools();
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+					// UE 5.9 renamed describe_toolset to describe_toolsets, which takes a list of names
+					TArray<TSharedPtr<FJsonValue>> ToolsetNames;
+					ToolsetNames.Add(Str(ToolsetName));
+					CallTool(TEXT("describe_toolsets"),
+						MakeArgs({
+							{TEXT("toolset_names"), MakeShared<FJsonValueArray>(ToolsetNames)}
+                    }),
+						false);
+#else
 					CallTool(TEXT("describe_toolset"),
 						MakeArgs({
 							{TEXT("toolset_name"), Str(ToolsetName)}
                     }),
 						false);
+#endif
 				});
 			TestCommandBuilder.Then(TEXT("the toolset description"),
 				[this]()
 				{
 					const TSharedRef<FJsonObject> Evidence = MakeShared<FJsonObject>();
 					Evidence->SetObjectField(TEXT("response"), ParseJson(Response->Text));
-					const TSharedPtr<FJsonObject> Toolset = GetToolJson();
+					TSharedPtr<FJsonObject> Toolset = GetToolJson();
 					Evidence->SetObjectField(TEXT("contentTextParsed"), Toolset);
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+					// describe_toolsets returns {"toolsets": {<name>: <description>}}
+					const TSharedPtr<FJsonObject>* Toolsets = nullptr;
+					const TSharedPtr<FJsonObject>* Named = nullptr;
+					Toolset = Toolset && Toolset->TryGetObjectField(TEXT("toolsets"), Toolsets) && (*Toolsets)->TryGetObjectField(ToolsetName, Named) ? *Named : nullptr;
+#endif
 					WriteEvidence(TEXT("describe_toolset.json"), Evidence);
 					const TArray<TSharedPtr<FJsonValue>>* Tools = nullptr;
 					ASSERT_THAT(IsTrue(Toolset && Toolset->TryGetArrayField(TEXT("tools"), Tools) && Tools->Num() == 14, Response->Text.Left(400)));

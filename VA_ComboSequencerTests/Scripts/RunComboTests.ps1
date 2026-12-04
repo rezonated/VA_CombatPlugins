@@ -39,6 +39,13 @@ $project = Get-ChildItem "$projectDir\*.uproject" | Select-Object -First 1 -Expa
 $association = (Get-Content $project -Raw | ConvertFrom-Json).EngineAssociation
 $engine = (Get-ItemProperty "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$association" -ErrorAction SilentlyContinue).InstalledDirectory
 if (-not $engine) { $engine = (Get-ItemProperty "HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds" -ErrorAction SilentlyContinue).$association }
+# The Launcher records UE 5.9 only in its manifest, not in the registry
+if (-not $engine) {
+    $launcherFile = Join-Path ([Environment]::GetFolderPath("CommonApplicationData")) "Epic\UnrealEngineLauncher\LauncherInstalled.dat"
+    if (Test-Path $launcherFile) {
+        $engine = ((Get-Content $launcherFile -Raw | ConvertFrom-Json).InstallationList | Where-Object { $_.AppName -eq "UE_$association" } | Select-Object -First 1).InstallLocation
+    }
+}
 if (-not $engine) { throw "No engine is registered for EngineAssociation '$association'" }
 
 $runDir = Join-Path $projectDir ("Saved\RunComboTests\" + (Get-Date -Format "yyyyMMdd_HHmmss"))
@@ -68,11 +75,12 @@ $tracerPluginArgs = @{
 
 # Engine lines the log check ignores: the sandbox has no GameplayCue setup, every Iris PIE session's server player controllers log the
 # second one once at teardown, and the editor home screen's internet check (SHomeScreen.cpp) logs the third when google.com does not
-# answer within 3 seconds
+# answer within 3 seconds. The UE 5.9 MCP server logs the fourth each time it starts (ModelContextProtocolServer.cpp:585)
 $ignoredLines = @(
     "LogAbilitySystem: Warning: No GameplayCueNotifyPaths were specified",
     "LogIris: Warning: SendRPC ClientSetViewTarget .* This root object is not yet replicated",
-    "LogHttp: Warning: HTTP request timed out after [\d.]+ seconds URL=https://www\.google\.com/generate_204"
+    "LogHttp: Warning: HTTP request timed out after [\d.]+ seconds URL=https://www\.google\.com/generate_204",
+    "LogModelContextProtocol: Warning: Data transmitted via this plugin to your connected LLM service is Licensed Technology under the UE EULA"
 )
 
 $results = New-Object System.Collections.Generic.List[object]

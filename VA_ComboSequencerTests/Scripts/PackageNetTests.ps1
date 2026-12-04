@@ -38,6 +38,13 @@ $descriptor = Get-Content $project -Raw | ConvertFrom-Json
 $association = $descriptor.EngineAssociation
 $engine = (Get-ItemProperty "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$association" -ErrorAction SilentlyContinue).InstalledDirectory
 if (-not $engine) { $engine = (Get-ItemProperty "HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds" -ErrorAction SilentlyContinue).$association }
+# The Launcher records UE 5.9 only in its manifest, not in the registry
+if (-not $engine) {
+    $launcherFile = Join-Path ([Environment]::GetFolderPath("CommonApplicationData")) "Epic\UnrealEngineLauncher\LauncherInstalled.dat"
+    if (Test-Path $launcherFile) {
+        $engine = ((Get-Content $launcherFile -Raw | ConvertFrom-Json).InstallationList | Where-Object { $_.AppName -eq "UE_$association" } | Select-Object -First 1).InstallLocation
+    }
+}
 if (-not $engine) { throw "No engine is registered for EngineAssociation '$association'" }
 if (-not $OutDir) { $OutDir = "$projectDir\Saved\NetTests" }
 

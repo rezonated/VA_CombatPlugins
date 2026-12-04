@@ -30,7 +30,11 @@ param(
     [switch]$SkipPackage
 )
 
-$projectDir = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+# The project is the nearest folder above this script that holds a .uproject, so the script works when the plugins sit in the
+# project's Plugins folder and when they sit one level deeper in a submodule
+$projectDir = $PSScriptRoot
+while ($projectDir -and -not (Get-ChildItem "$projectDir\*.uproject" -ErrorAction SilentlyContinue)) { $projectDir = Split-Path -Parent $projectDir }
+if (-not $projectDir) { throw "No .uproject in a folder above $PSScriptRoot" }
 $project = Get-ChildItem "$projectDir\*.uproject" | Select-Object -First 1 -ExpandProperty FullName
 $association = (Get-Content $project -Raw | ConvertFrom-Json).EngineAssociation
 $engine = (Get-ItemProperty "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$association" -ErrorAction SilentlyContinue).InstalledDirectory

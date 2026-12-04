@@ -28,7 +28,11 @@ function Invoke-Logged([string]$LogPath, [scriptblock]$Command) {
     & $Command 2>&1 | ForEach-Object { "$_" } | Out-File $LogPath
 }
 
-$projectDir = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+# The project is the nearest folder above this script that holds a .uproject, so the script works when the plugins sit in the
+# project's Plugins folder and when they sit one level deeper in a submodule
+$projectDir = $PSScriptRoot
+while ($projectDir -and -not (Get-ChildItem "$projectDir\*.uproject" -ErrorAction SilentlyContinue)) { $projectDir = Split-Path -Parent $projectDir }
+if (-not $projectDir) { throw "No .uproject in a folder above $PSScriptRoot" }
 $project = Get-ChildItem "$projectDir\*.uproject" | Select-Object -First 1 -ExpandProperty FullName
 $descriptor = Get-Content $project -Raw | ConvertFrom-Json
 $association = $descriptor.EngineAssociation
@@ -50,7 +54,7 @@ if ($Platform -eq "Linux") {
 $plugins = @("VA_ComboSequencer", "VA_ComboSequencerTests", "VA_ComboSequencerAI", "VA_ComboSequencerAITests")
 if ($GAS -eq "On") { $plugins += @("VA_ComboSequencerGAS", "VA_ComboSequencerGASTests") }
 foreach ($plugin in $plugins) {
-    robocopy "$projectDir\Plugins\$plugin" "$HostDir\Plugins\$plugin" /MIR /XD Binaries Intermediate Saved Catalog Build Scripts /NFL /NDL /NJH /NJS /NP | Out-Null
+    robocopy "$PSScriptRoot\..\..\$plugin" "$HostDir\Plugins\$plugin" /MIR /XD Binaries Intermediate Saved Catalog Build Scripts /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Copying $plugin failed, robocopy exit code $LASTEXITCODE" }
 }
 Get-ChildItem "$HostDir\Plugins" -Directory | Where-Object { $_.Name -notin $plugins } | Remove-Item -Recurse -Force

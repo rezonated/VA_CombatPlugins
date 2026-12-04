@@ -31,4 +31,5 @@ void UVA_ComboTestPayload::Execute_Implementation(const FVA_ComboPayloadContext&
 	Run.ChargeLevel = Context.ChargeLevel;
 	Run.RuleHoldTime = Context.RuleHoldTime;
 	Run.Role = Context.Role;
+	Run.HitResult = Context.HitResult;
 }

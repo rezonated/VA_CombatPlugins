@@ -25,6 +25,7 @@ namespace VA_TracerTesting
 			FVector ImpactPoint = FVector::ZeroVector;
 			int32 ShapeIndex = INDEX_NONE;
 			int32 WindowId = INDEX_NONE;
+			uint32 TargetId = 0;
 			bool bFirstHitOfWindow = false;
 		};
 

@@ -54,6 +54,12 @@ namespace VA_ComboGASPayloadsPrivate
 	{
 		FGameplayEffectContextHandle EffectContext = AbilitySystem.MakeEffectContext();
 		EffectContext.AddSourceObject(Context.Component);
+
+		// A Hit payload's hit, for effects and cues that read where and what was hit
+		if (Context.HitResult.HasValidHitObjectHandle())
+		{
+			EffectContext.AddHitResult(Context.HitResult);
+		}
 		FGameplayEffectSpecHandle Spec = AbilitySystem.MakeOutgoingSpec(Effect, Level, EffectContext);
 		if (Spec.IsValid())
 		{

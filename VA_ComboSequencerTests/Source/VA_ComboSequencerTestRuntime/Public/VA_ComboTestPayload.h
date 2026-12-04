@@ -25,6 +25,7 @@ public:
 		int32 ChargeLevel = 0;
 		float RuleHoldTime = 0.f;
 		EVA_ComboPayloadRole Role = EVA_ComboPayloadRole::Authority;
+		FHitResult HitResult;
 	};
 
 	// Every run in this process, oldest first. Tests reset it.

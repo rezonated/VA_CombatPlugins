@@ -24,6 +24,7 @@ namespace VA_TracerTesting
 				Entry.ImpactPoint = Hit.Hit.ImpactPoint;
 				Entry.ShapeIndex = Hit.ShapeIndex;
 				Entry.WindowId = Hit.WindowId;
+				Entry.TargetId = Hit.TargetId;
 				Entry.bFirstHitOfWindow = Hit.bFirstHitOfWindow;
 			});
 	}

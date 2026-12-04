@@ -2531,12 +2531,26 @@ void UVA_ComboComponent::ReportHit(AActor* HitActor)
 	ReportHitForStep(HitActor, GetHitStepId());
 }
 
+void UVA_ComboComponent::ReportHit(const FHitResult& Hit)
+{
+	ReportHitForStep(Hit, GetHitStepId());
+}
+
 void UVA_ComboComponent::ReportHitForStep(AActor* HitActor, int32 StepId)
+{
+	if (HitActor)
+	{
+		ReportHitForStep(FHitResult(HitActor, nullptr, HitActor->GetActorLocation(), FVector::ZeroVector), StepId);
+	}
+}
+
+void UVA_ComboComponent::ReportHitForStep(const FHitResult& Hit, int32 StepId)
 {
 	VA_COMBO_SCOPE(ReportHit);
 
 	// The machines that run payloads: the server and the client that drives the pawn
 	const bool bAuthority = GetOwnerRole() == ROLE_Authority;
+	AActor* HitActor = Hit.GetActor();
 	if (!HitActor || StepId == INDEX_NONE || (!bAuthority && !IsDriver()))
 	{
 		return;
@@ -2570,10 +2584,11 @@ void UVA_ComboComponent::ReportHitForStep(AActor* HitActor, int32 StepId)
 	const bool bServerOnlyWait = Claim != nullptr;
 	if (Claim)
 	{
-		Claim->HitActors.Add(HitActor);
+		Claim->Hits.Add(Hit);
 	}
 
-	const FVA_ComboPayloadContext Context = VA_ComboComponentPrivate::MakePayloadContext(*this, Step, Role);
+	FVA_ComboPayloadContext Context = VA_ComboComponentPrivate::MakePayloadContext(*this, Step, Role);
+	Context.HitResult = Hit;
 	for (const UVA_ComboPayload* Payload : NodeInfo->Payloads)
 	{
 		if (Payload && Payload->Trigger == EVA_ComboPayloadTrigger::Hit && Payload->RunsOn(Role) && !(bServerOnlyWait && Payload->IsServerOnly()))
@@ -2661,9 +2676,10 @@ void UVA_ComboComponent::RunWaitingServerPayloads(const FEventClaim& Claim)
 	}
 
 	// The node's hits while the claim was open, in order
-	for (const TWeakObjectPtr<AActor>& HitActor : Claim.HitActors)
+	for (const FHitResult& Hit : Claim.Hits)
 	{
-		Context.Target = HitActor.Get();
+		Context.Target = Hit.GetActor();
+		Context.HitResult = Hit;
 		if (Context.Target)
 		{
 			RunServerOnly(EVA_ComboPayloadTrigger::Hit);
@@ -2690,7 +2706,7 @@ void UVA_ComboComponent::NoteServerEvent(FGameplayTag Tag)
 		UE_VLOG(
 			GetOwner(), LogVA_ComboSequencer, Log, TEXT("Event %s settled the claim of step %u"), *Tag.ToString(), static_cast<uint32>(Settled.Data.StepId));
 		ScheduleEventClaimTimer();
-		if (Settled.bServerPayloadsWaiting || !Settled.HitActors.IsEmpty())
+		if (Settled.bServerPayloadsWaiting || !Settled.Hits.IsEmpty())
 		{
 			RunWaitingServerPayloads(Settled);
 		}

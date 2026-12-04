@@ -238,6 +238,33 @@ namespace VA_ComboUnitPayloadTests
 			ASSERT_THAT(AreEqual(2, UVA_ComboTestPayload::CountRuns(TEXT("Hit")), TEXT("a stopped combo reports no hits")));
 		}
 
+		// A Hit payload's context holds the hit. Two hits on one actor with different Item values, such as two crowd members of one actor, both
+		// run. An actor-only hit names the actor.
+		TEST_METHOD(HitPayloadsSeeTheHitResult)
+		{
+			ASSERT_THAT(IsNotNull(Auto));
+			AddTestPayload(*Auto, TEXT("A"), TEXT("Hit"), EVA_ComboPayloadNetMode::ServerOnly, EVA_ComboPayloadTrigger::Hit);
+			AActor* Crowd = &World.SpawnCharacter(FVector(300.f, 0.f, 0.f));
+			PossessAsPlayer(*Owner);
+			ASSERT_THAT(IsTrue(Combo->TryStartGraph(Auto)));
+
+			FHitResult First(Crowd, nullptr, FVector(300.0, 10.0, 0.0), FVector::XAxisVector);
+			First.Item = 1;
+			FHitResult Second = First;
+			Second.Item = 2;
+			Combo->ReportHit(First);
+			Combo->ReportHit(Second);
+			Combo->ReportHit(Crowd);
+
+			const TArray<UVA_ComboTestPayload::FRun>& Runs = UVA_ComboTestPayload::GetRuns();
+			ASSERT_THAT(AreEqual(3, UVA_ComboTestPayload::CountRuns(TEXT("Hit"))));
+			ASSERT_THAT(AreEqual(1, Runs[0].HitResult.Item));
+			ASSERT_THAT(AreEqual(2, Runs[1].HitResult.Item));
+			ASSERT_THAT(IsTrue(Runs[0].Target.Get() == Crowd && Runs[1].Target.Get() == Crowd));
+			ASSERT_THAT(IsTrue(Runs[0].HitResult.ImpactPoint.Equals(FVector(300.0, 10.0, 0.0))));
+			ASSERT_THAT(IsTrue(Runs[2].HitResult.GetActor() == Crowd, TEXT("an actor-only hit names the actor")));
+		}
+
 		// A trace window of A that ends after B started still hits for A. Only the current node and the one before it take hits.
 		TEST_METHOD(HitOfThePreviousNode)
 		{

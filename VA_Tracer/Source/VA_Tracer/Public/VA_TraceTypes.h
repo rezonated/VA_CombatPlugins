@@ -46,9 +46,10 @@ enum class EVA_TraceQuery : uint8
 UENUM(BlueprintType)
 enum class EVA_TraceHitFilter : uint8
 {
+	// One hit per actor and target id, so two targets a target provider reports on one actor are both hit
 	OncePerActor,
 
-	// One hit per component, so a character's capsule and its mesh can both be hit
+	// One hit per component and target id, so a character's capsule and its mesh can both be hit
 	OncePerComponent
 };
 
@@ -199,6 +200,10 @@ struct VA_TRACER_API FVA_TraceHit
 	// The index in the window's Shapes of the shape that hit
 	UPROPERTY(BlueprintReadOnly, Category = "Trace")
 	int32 ShapeIndex = INDEX_NONE;
+
+	// The target provider's id of the target (IVA_TraceTargetProvider). 0 for physics hits.
+	UPROPERTY()
+	uint32 TargetId = 0;
 
 	// True for the window's first hit
 	UPROPERTY(BlueprintReadOnly, Category = "Trace")

@@ -175,6 +175,7 @@ void UVA_TracerSubsystem::Deinitialize()
 {
 	// The entity manager goes away with the world, so the job entities are dropped, not destroyed one by one
 	Windows.Reset();
+	Providers.Reset();
 	JobEntities.Reset();
 	EntityManager.Reset();
 	Processor = nullptr;
@@ -619,8 +620,8 @@ bool UVA_TracerSubsystem::SampleShapes(
 	return true;
 }
 
-FVA_TraceJob UVA_TracerSubsystem::MakeJob(
-	const FVA_TraceWindow& Window, const FVA_TraceWindowShape& Shape, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep) const
+FVA_TraceJob UVA_TracerSubsystem::MakeJob(const FVA_TraceWindow& Window, const FVA_TraceWindowShape& Shape, const FVA_TracePose& From, const FVA_TracePose& To,
+	bool bFirstSweep, double PoseTime) const
 {
 	FVA_TraceJob Job;
 	Job.Rotation = To.Start.GetRotation();
@@ -637,13 +638,14 @@ FVA_TraceJob UVA_TracerSubsystem::MakeJob(
 	Job.ShapeType = Shape.Type;
 	Job.NumPoints = Shape.NumPoints;
 	Job.bFirstSweep = bFirstSweep;
+	Job.PoseTime = PoseTime;
 	return Job;
 }
 
-void UVA_TracerSubsystem::AddJob(int32 WindowIndex, int32 ShapeIndex, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep)
+void UVA_TracerSubsystem::AddJob(int32 WindowIndex, int32 ShapeIndex, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep, double PoseTime)
 {
 	const FVA_TraceWindow& Window = Windows[WindowIndex];
-	FVA_TraceJob& Job = Jobs.Add_GetRef(MakeJob(Window, Window.Shapes[ShapeIndex], From, To, bFirstSweep));
+	FVA_TraceJob& Job = Jobs.Add_GetRef(MakeJob(Window, Window.Shapes[ShapeIndex], From, To, bFirstSweep, PoseTime));
 	Job.ResultIndex = Jobs.Num() - 1;
 	JobSources.Add({WindowIndex, ShapeIndex});
 	NumFrameSweeps += VA_TraceJob::CountSweeps(Job);
@@ -791,12 +793,21 @@ void UVA_TracerSubsystem::BuildWindowJobs(int32 WindowIndex, const UVA_TracerCom
 		}
 	}
 
+	// The world time of each step's poses: a sampled step's montage time, or an even split of the frame back from now
+	const double WorldNow = GetWorld()->GetTimeSeconds();
+	auto PoseTime = [&](int32 Step)
+	{
+		return bSample ? WorldNow + (StepTimes[Step] - Now) / Rate : WorldNow - StepSeconds * (NumSteps > 0 ? 1.0 - static_cast<double>(Step) / NumSteps : 0.0);
+	};
+
 	// First sweeps, then the steps in time order
 	for (int32 ShapeIndex = 0; ShapeIndex < NumShapes; ++ShapeIndex)
 	{
 		if (LiveValid[ShapeIndex] && !Window.Shapes[ShapeIndex].bAnchored)
 		{
-			AddJob(WindowIndex, ShapeIndex, StepPoses[ShapeIndex], StepPoses[ShapeIndex], true);
+			// Without sampled poses the first sweep is at the live pose
+			const bool bSampled = bSample && SampledShapes[ShapeIndex] && !LiveCustom[ShapeIndex];
+			AddJob(WindowIndex, ShapeIndex, StepPoses[ShapeIndex], StepPoses[ShapeIndex], true, bSampled ? PoseTime(0) : WorldNow);
 		}
 	}
 	for (int32 Step = 1; Step <= NumSteps; ++Step)
@@ -807,7 +818,8 @@ void UVA_TracerSubsystem::BuildWindowJobs(int32 WindowIndex, const UVA_TracerCom
 			const bool bMoves = Window.Shapes[ShapeIndex].bAnchored || (bSample && SampledShapes[ShapeIndex] && !LiveCustom[ShapeIndex]);
 			if (LiveValid[ShapeIndex] && bMoves)
 			{
-				AddJob(WindowIndex, ShapeIndex, StepPoses[(Step - 1) * NumShapes + ShapeIndex], StepPoses[Step * NumShapes + ShapeIndex], false);
+				AddJob(
+					WindowIndex, ShapeIndex, StepPoses[(Step - 1) * NumShapes + ShapeIndex], StepPoses[Step * NumShapes + ShapeIndex], false, PoseTime(Step));
 			}
 		}
 	}
@@ -956,39 +968,104 @@ bool UVA_TracerSubsystem::IsBehindWall(const FVA_TraceWindow& Window, const AAct
 
 void UVA_TracerSubsystem::ResolveHits(int32 WindowIndex, int32 ShapeIndex, TConstArrayView<FHitResult> SweepHits, TArray<FPendingHit>& OutHits)
 {
+	if (!Windows[WindowIndex].Shapes.IsValidIndex(ShapeIndex))
+	{
+		return;
+	}
+	const int32 SettingsIndex = Windows[WindowIndex].Shapes[ShapeIndex].SettingsIndex;
+	for (const FHitResult& Hit : SweepHits)
+	{
+		// A physics hit needs its component
+		if (Hit.GetComponent())
+		{
+			ResolveHit(WindowIndex, SettingsIndex, Hit, 0, OutHits);
+		}
+	}
+}
+
+void UVA_TracerSubsystem::ResolveHit(int32 WindowIndex, int32 SettingsIndex, const FHitResult& Hit, uint32 TargetId, TArray<FPendingHit>& OutHits)
+{
 	FVA_TraceWindow& Window = Windows[WindowIndex];
 	const UVA_TracerComponent* Tracer = Window.Tracer.Get();
 	const AActor* Owner = Tracer ? Tracer->GetOwner() : nullptr;
-	if (!Owner || !Window.Shapes.IsValidIndex(ShapeIndex))
+	AActor* HitActor = Hit.GetActor();
+	UPrimitiveComponent* HitComponent = Hit.GetComponent();
+	if (!Owner || !HitActor || !Window.Settings.Shapes.IsValidIndex(SettingsIndex))
 	{
 		return;
 	}
 
-	for (const FHitResult& Hit : SweepHits)
+	// A provider hit without a component counts once per actor and target under either filter
+	const bool bByComponent = Window.Settings.HitFilter == EVA_TraceHitFilter::OncePerComponent && HitComponent;
+	const FVA_TraceHitKey Key{bByComponent ? FObjectKey(HitComponent) : FObjectKey(HitActor), TargetId};
+	if (Window.HitKeys.Contains(Key) || VA_TracerPrivate::IsIgnoredClass(Window.Settings, *HitActor)
+		|| (Window.Settings.bWallCheck && IsBehindWall(Window, *Owner, Hit)))
 	{
-		AActor* HitActor = Hit.GetActor();
-		UPrimitiveComponent* HitComponent = Hit.GetComponent();
-		if (!HitActor || !HitComponent)
-		{
-			continue;
-		}
+		return;
+	}
 
-		const FObjectKey Key = Window.Settings.HitFilter == EVA_TraceHitFilter::OncePerActor ? FObjectKey(HitActor) : FObjectKey(HitComponent);
-		if (Window.HitKeys.Contains(Key) || VA_TracerPrivate::IsIgnoredClass(Window.Settings, *HitActor)
-			|| (Window.Settings.bWallCheck && IsBehindWall(Window, *Owner, Hit)))
-		{
-			continue;
-		}
+	Window.HitKeys.Add(Key);
+	FVA_TraceHit& TraceHit = Window.Hits.AddDefaulted_GetRef();
+	TraceHit.Hit = Hit;
+	TraceHit.WindowTag = Window.Tag;
+	TraceHit.WindowId = Window.Id;
+	TraceHit.ShapeIndex = SettingsIndex;
+	TraceHit.TargetId = TargetId;
+	TraceHit.bFirstHitOfWindow = Window.Hits.Num() == 1;
+	OutHits.Add({Window.Tracer, TraceHit});
+	++Stats.NumHits;
+}
 
-		Window.HitKeys.Add(Key);
-		FVA_TraceHit& TraceHit = Window.Hits.AddDefaulted_GetRef();
-		TraceHit.Hit = Hit;
-		TraceHit.WindowTag = Window.Tag;
-		TraceHit.WindowId = Window.Id;
-		TraceHit.ShapeIndex = Window.Shapes[ShapeIndex].SettingsIndex;
-		TraceHit.bFirstHitOfWindow = Window.Hits.Num() == 1;
-		OutHits.Add({Window.Tracer, TraceHit});
-		++Stats.NumHits;
+void UVA_TracerSubsystem::FindProviderHits(TConstArrayView<FVA_TraceJob> Sweeps, TConstArrayView<FJobSource> Sources, TArray<FPendingHit>& OutHits)
+{
+	if (Providers.IsEmpty())
+	{
+		return;
+	}
+	TRACE_CPUPROFILER_EVENT_SCOPE(VA_Tracer_FindProviderHits);
+
+	Queries.Reset();
+	for (int32 JobIndex = 0; JobIndex < Sweeps.Num(); ++JobIndex)
+	{
+		const FVA_TraceJob& Job = Sweeps[JobIndex];
+		const FVA_TraceWindow& Window = Windows[Sources[JobIndex].Window];
+		const UVA_TracerComponent* Tracer = Window.Tracer.Get();
+		const AActor* Owner = Tracer ? Tracer->GetOwner() : nullptr;
+		const int32 SettingsIndex = Window.Shapes[Sources[JobIndex].Shape].SettingsIndex;
+		VA_TraceJob::ForEachSweep(Job,
+			[&](const FVector& Start, const FVector& End, const FQuat& Rotation)
+			{
+				FVA_TraceTargetQuery& Query = Queries.AddDefaulted_GetRef();
+				Query.Owner = Owner;
+				Query.Shape = Job.Shape;
+				Query.Rotation = Rotation;
+				Query.Start = Start;
+				Query.End = End;
+				Query.PoseTime = Job.PoseTime;
+				Query.WindowId = Window.Id;
+				Query.ShapeIndex = SettingsIndex;
+			});
+	}
+
+	// By index, so a provider that unregisters during FindTargets does not break the loop
+	ProviderHits.Reset();
+	for (int32 ProviderIndex = 0; ProviderIndex < Providers.Num(); ++ProviderIndex)
+	{
+		Providers[ProviderIndex]->FindTargets(Queries, ProviderHits);
+	}
+
+	// The windows of a frame's hits are usually the same few, so the last one found is tried first
+	int32 WindowIndex = INDEX_NONE;
+	for (const FVA_TraceHit& Hit : ProviderHits)
+	{
+		if (!Windows.IsValidIndex(WindowIndex) || Windows[WindowIndex].Id != Hit.WindowId)
+		{
+			WindowIndex = Windows.IndexOfByPredicate([&Hit](const FVA_TraceWindow& Window) { return Window.Id == Hit.WindowId; });
+		}
+		if (WindowIndex != INDEX_NONE)
+		{
+			ResolveHit(WindowIndex, Hit.ShapeIndex, Hit.Hit, Hit.TargetId, OutHits);
+		}
 	}
 }
 
@@ -1115,6 +1192,9 @@ void UVA_TracerSubsystem::Tick(float DeltaTime)
 				ResolveHits(JobSources[JobIndex].Window, JobSources[JobIndex].Shape, JobResults[JobIndex], HitsToReport);
 			}
 		}
+
+		// Provider hits come this frame under every backend. Async physics hits come next frame.
+		FindProviderHits(Jobs, JobSources, HitsToReport);
 
 		++Stats.NumFrames;
 		Stats.NumSweeps += NumFrameSweeps;
@@ -1278,21 +1358,22 @@ void UVA_TracerSubsystem::SweepFromAnimation(UVA_TracerComponent& Tracer, USkele
 		}
 	}
 
-	const UWorld& World = *GetWorld();
-	TArray<FHitResult> SweepHits;
-	auto Sweep = [&](int32 ShapeIndex, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep)
+	// The sweeps in time order, each with the world time its montage time will play at
+	const double WorldNow = GetWorld()->GetTimeSeconds();
+	AnimationJobs.Reset();
+	AnimationSources.Reset();
+	auto AddSweep = [&](int32 ShapeIndex, int32 FromStep, int32 ToStep, bool bFirstSweep)
 	{
-		const FVA_TraceJob Job = MakeJob(Window, Window.Shapes[ShapeIndex], From, To, bFirstSweep);
-		SweepHits.Reset();
-		VA_TraceJob::Execute(World, Job, SweepHits);
-		ResolveHits(WindowIndex, ShapeIndex, SweepHits, OutHits);
-		Stats.NumSweeps += VA_TraceJob::CountSweeps(Job);
+		const double PoseTime = WorldNow + (StepTimes[ToStep] - Position) / Rate;
+		AnimationJobs.Add(MakeJob(Window, Window.Shapes[ShapeIndex], StepPoses[FromStep * NumShapes + ShapeIndex], StepPoses[ToStep * NumShapes + ShapeIndex],
+			bFirstSweep, PoseTime));
+		AnimationSources.Add({WindowIndex, ShapeIndex});
 	};
 	for (int32 ShapeIndex = 0; ShapeIndex < NumShapes; ++ShapeIndex)
 	{
 		if (LiveValid[ShapeIndex] && !(bLive && Window.Shapes[ShapeIndex].bAnchored))
 		{
-			Sweep(ShapeIndex, StepPoses[ShapeIndex], StepPoses[ShapeIndex], true);
+			AddSweep(ShapeIndex, 0, 0, true);
 		}
 	}
 	for (int32 Step = 1; Step <= NumSteps; ++Step)
@@ -1301,8 +1382,45 @@ void UVA_TracerSubsystem::SweepFromAnimation(UVA_TracerComponent& Tracer, USkele
 		{
 			if (LiveValid[ShapeIndex])
 			{
-				Sweep(ShapeIndex, StepPoses[(Step - 1) * NumShapes + ShapeIndex], StepPoses[Step * NumShapes + ShapeIndex], false);
+				AddSweep(ShapeIndex, Step - 1, Step, false);
 			}
 		}
+	}
+
+	const UWorld& World = *GetWorld();
+	TArray<FHitResult> SweepHits;
+	for (int32 JobIndex = 0; JobIndex < AnimationJobs.Num(); ++JobIndex)
+	{
+		SweepHits.Reset();
+		VA_TraceJob::Execute(World, AnimationJobs[JobIndex], SweepHits);
+		ResolveHits(WindowIndex, AnimationSources[JobIndex].Shape, SweepHits, OutHits);
+		Stats.NumSweeps += VA_TraceJob::CountSweeps(AnimationJobs[JobIndex]);
+	}
+	FindProviderHits(AnimationJobs, AnimationSources, OutHits);
+}
+
+void UVA_TracerSubsystem::RegisterTargetProvider(IVA_TraceTargetProvider& Provider)
+{
+	Providers.AddUnique(&Provider);
+}
+
+void UVA_TracerSubsystem::UnregisterTargetProvider(IVA_TraceTargetProvider& Provider)
+{
+	Providers.Remove(&Provider);
+}
+
+void VA_Tracer::RegisterTargetProvider(UWorld& World, IVA_TraceTargetProvider& Provider)
+{
+	if (UVA_TracerSubsystem* Subsystem = World.GetSubsystem<UVA_TracerSubsystem>())
+	{
+		Subsystem->RegisterTargetProvider(Provider);
+	}
+}
+
+void VA_Tracer::UnregisterTargetProvider(UWorld& World, IVA_TraceTargetProvider& Provider)
+{
+	if (UVA_TracerSubsystem* Subsystem = World.GetSubsystem<UVA_TracerSubsystem>())
+	{
+		Subsystem->UnregisterTargetProvider(Provider);
 	}
 }

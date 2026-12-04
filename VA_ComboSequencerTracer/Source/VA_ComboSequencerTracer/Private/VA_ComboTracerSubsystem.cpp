@@ -80,7 +80,7 @@ void UVA_ComboTracerSubsystem::HandleHit(UVA_TracerComponent& Tracer, const FVA_
 	const FWindowStep* Entry = WindowSteps.FindByPredicate(
 		[&Tracer, &Hit](const FWindowStep& Candidate) { return Candidate.WindowId == Hit.WindowId && Candidate.Tracer.Get() == &Tracer; });
 	const int32 StepId = Entry ? Entry->StepId : Combo->GetHitStepId();
-	Combo->ReportHitForStep(Hit.Hit.GetActor(), StepId);
+	Combo->ReportHitForStep(Hit.Hit, StepId);
 
 	// A window of a node that has ended raises no event, because the event would go to the rules of the node after it
 	if (Hit.bFirstHitOfWindow && StepId == Combo->GetHitStepId())

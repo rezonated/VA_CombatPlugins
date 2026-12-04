@@ -161,8 +161,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combo|Events")
 	void ReportHit(AActor* HitActor);
 
+	// ReportHit with the hit result in the payload context. The hit result's actor is the context target.
+	void ReportHit(const FHitResult& Hit);
+
 	// ReportHit for the node of step StepId: the current node, or the node before it for a hit that arrives after the next node started.
 	// An older step or -1 runs nothing.
+	void ReportHitForStep(const FHitResult& Hit, int32 StepId);
+
+	// The hit result of an actor-only hit names the actor at its location
 	void ReportHitForStep(AActor* HitActor, int32 StepId);
 
 	// The step id of the current combo node on this machine, -1 when no node of a running combo started here. The current node is the node
@@ -761,8 +767,8 @@ private:
 		TWeakObjectPtr<AActor> Target;
 		FGameplayTag Event;
 
-		// Actors the step's node hit while the claim was open. Their server-only Hit payloads wait as well.
-		TArray<TWeakObjectPtr<AActor>, TInlineAllocator<2>> HitActors;
+		// Hits of the step's node while the claim was open. Their server-only Hit payloads wait as well.
+		TArray<FHitResult, TInlineAllocator<2>> Hits;
 		bool bServerPayloadsWaiting = false;
 	};
 	TArray<FEventClaim, TInlineAllocator<2>> EventClaims;

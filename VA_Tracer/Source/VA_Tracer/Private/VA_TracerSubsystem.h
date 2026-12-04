@@ -11,6 +11,7 @@
 #include "UObject/ObjectKey.h"
 #include "VA_TraceAnimSampler.h"
 #include "VA_TraceJob.h"
+#include "VA_TraceTargetProvider.h"
 #include "VA_TraceTypes.h"
 #include "WorldCollision.h"
 #include "VA_TracerSubsystem.generated.h"
@@ -68,6 +69,15 @@ struct FVA_TraceWindowShape
 	bool bAnchored = false;
 };
 
+// What a window's hit filter keys on: the actor or component hit, and the target provider's id of the target
+struct FVA_TraceHitKey
+{
+	FObjectKey Object;
+	uint32 TargetId = 0;
+
+	bool operator==(const FVA_TraceHitKey& Other) const { return Object == Other.Object && TargetId == Other.TargetId; }
+};
+
 // One trace window of a tracer
 struct FVA_TraceWindow
 {
@@ -97,8 +107,8 @@ struct FVA_TraceWindow
 
 	TArray<FVA_TraceHit> Hits;
 
-	// The actors or components hit so far, by the settings' hit filter
-	TArray<FObjectKey, TInlineAllocator<4>> HitKeys;
+	// The actors or components hit so far, by the settings' hit filter, with their target ids
+	TArray<FVA_TraceHitKey, TInlineAllocator<4>> HitKeys;
 
 	// Async backend: the sweeps sent last frame, read this frame
 	TArray<FVA_TracePendingSweep> PendingAsync;
@@ -158,6 +168,10 @@ public:
 
 	void FinishWindowsFromAnimation(UVA_TracerComponent& Tracer, float MaxSeconds);
 
+	// The provider sees every sweep of every window from the next frame on, until UnregisterTargetProvider
+	void RegisterTargetProvider(IVA_TraceTargetProvider& Provider);
+	void UnregisterTargetProvider(IVA_TraceTargetProvider& Provider);
+
 	const FVA_TracerStats& GetStats() const { return Stats; }
 
 	void ResetStats() { Stats = FVA_TracerStats(); }
@@ -205,9 +219,10 @@ private:
 	// does not follow is left out of SampledShapes. False when the montage has no animation at one of the times.
 	bool SampleShapes(FVA_TraceWindow& Window, const UAnimMontage& Montage, TConstArrayView<float> Times, TConstArrayView<FTransform> MeshWorlds);
 
-	FVA_TraceJob MakeJob(
-		const FVA_TraceWindow& Window, const FVA_TraceWindowShape& Shape, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep) const;
-	void AddJob(int32 WindowIndex, int32 ShapeIndex, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep);
+	// PoseTime is the world time of the pose To
+	FVA_TraceJob MakeJob(const FVA_TraceWindow& Window, const FVA_TraceWindowShape& Shape, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep,
+		double PoseTime) const;
+	void AddJob(int32 WindowIndex, int32 ShapeIndex, const FVA_TracePose& From, const FVA_TracePose& To, bool bFirstSweep, double PoseTime);
 
 	// Fills Jobs with the steps of every window that sweeps this frame
 	void BuildJobs(float DeltaTime);
@@ -223,6 +238,12 @@ private:
 
 	// Keeps the new hits of a shape's sweeps and adds them to OutHits
 	void ResolveHits(int32 WindowIndex, int32 ShapeIndex, TConstArrayView<FHitResult> SweepHits, TArray<FPendingHit>& OutHits);
+
+	// Keeps the hit if the window's filters let it through, and adds it to OutHits. SettingsIndex is the index in the settings' Shapes.
+	void ResolveHit(int32 WindowIndex, int32 SettingsIndex, const FHitResult& Hit, uint32 TargetId, TArray<FPendingHit>& OutHits);
+
+	// Passes one query per sweep of Sweeps to the registered providers and resolves their hits
+	void FindProviderHits(TConstArrayView<FVA_TraceJob> Sweeps, TConstArrayView<FJobSource> Sources, TArray<FPendingHit>& OutHits);
 	bool IsBehindWall(const FVA_TraceWindow& Window, const AActor& Owner, const FHitResult& Hit) const;
 
 	// Removes closed windows. OutClosed gets the ones to announce.
@@ -262,6 +283,15 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVA_TraceProcessor> Processor;
+
+	// Target providers, and the frame's queries and provider hits
+	TArray<IVA_TraceTargetProvider*> Providers;
+	TArray<FVA_TraceTargetQuery> Queries;
+	TArray<FVA_TraceHit> ProviderHits;
+
+	// SweepFromAnimation's sweeps and their window shapes
+	TArray<FVA_TraceJob> AnimationJobs;
+	TArray<FJobSource> AnimationSources;
 
 	FVA_TracerStats Stats;
 	int32 NextWindowId = 0;

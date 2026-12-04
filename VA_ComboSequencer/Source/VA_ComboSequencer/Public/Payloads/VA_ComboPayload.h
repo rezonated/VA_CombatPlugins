@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/HitResult.h"
 #include "UObject/Object.h"
 #include "VA_ComboPayload.generated.h"
 
@@ -86,6 +87,10 @@ struct VA_COMBOSEQUENCER_API FVA_ComboPayloadContext
 
 	UPROPERTY(BlueprintReadOnly, Category = "Combo")
 	EVA_ComboPayloadRole Role = EVA_ComboPayloadRole::Authority;
+
+	// For a Hit payload, the hit. Its Item tells apart targets of one actor that have no components of their own, such as crowd members.
+	UPROPERTY(BlueprintReadOnly, Category = "Combo")
+	FHitResult HitResult;
 };
 
 // Data on a combo node that acts when the node starts, or for each hit of the node with Trigger Hit: a combo event, a tag, a gameplay effect

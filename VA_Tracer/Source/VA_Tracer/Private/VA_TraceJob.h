@@ -28,6 +28,9 @@ struct FVA_TraceJob
 	FCollisionShape Shape;
 	FName Profile;
 
+	// The world time of the end pose
+	double PoseTime = 0.0;
+
 	// The slot of the frame's result arrays the hits go to
 	int32 ResultIndex = INDEX_NONE;
 

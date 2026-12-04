@@ -1,0 +1,16 @@
+// Copyright (c) 2026 Vanan Andreas.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "NativeGameplayTags.h"
+
+namespace VA_ComboSequencerGASTags
+{
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack);
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ComboStep);
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Attacking);
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_ChargeLevel);
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_ChargeHold);
+	VA_COMBOSEQUENCERGAS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Duration);
+} // namespace VA_ComboSequencerGASTags

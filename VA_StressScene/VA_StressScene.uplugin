@@ -1,0 +1,43 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "VA Stress Scene",
+	"Description": "A stress scene for a packaged Development build. Started with -VAStressScene, it runs the measurements of the VA.ComboStress AI scale test and of the VA.TracerStress tests on the machine the build runs on, writes CSV files and quits. It uses the sandbox's mannequin content.",
+	"Category": "Testing",
+	"CreatedBy": "Vanan Andreas",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "VA_StressScene",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "VA_ComboSequencer",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_ComboSequencerTests",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_Tracer",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_TracerTests",
+			"Enabled": true
+		}
+	]
+}

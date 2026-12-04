@@ -1,0 +1,35 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "VA Combo Sequencer Tracer",
+	"Description": "Connects VA Tracer to VA Combo Sequencer: trace hits run a combo node's Hit payloads and raise the trace window's tag as a combo event, and the server finishes a swing that a remote player's next step interrupts.",
+	"Category": "Gameplay",
+	"CreatedBy": "Vanan Andreas",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "VA_ComboSequencerTracer",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "VA_ComboSequencer",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_Tracer",
+			"Enabled": true
+		}
+	]
+}

@@ -1,0 +1,7 @@
+# Build output inside each plugin
+Binaries/
+Intermediate/
+Saved/
+
+# UAT build output of VA_ComboSequencerTests/Build/Scripts
+obj/

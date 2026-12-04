@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Every state of the combo graph editor, captured from the running editor, for a visual polish pass.">
+<title>Combo graph editor: UI state catalog</title>
+<style>
+/* Hallmark | shape: app screen | genre: modern-minimal | theme: brand | redesign: full
+ * paper: oklch(18.2% 0.004 264) | accent: oklch(75.8% 0.137 78) | display: Roboto Bold Condensed | body: Roboto
+ * nav: the section links as a sticky rail that marks the section on screen, a wrapped row under 67rem | signature: every capture sits on the graph panel colour, so each state reads in place | states: link rest, hover, active, focus and the rail's section on screen
+ * axes: dark/condensed/amber | posture: restrained | contrast: pass | v2.0.0 */
+/* Hallmark | pre-emit critique: P4 H4 E4 S5 R4 V3 | weakest: V, a rail beside a grid of specimens is the expected form for a reference; kept because the reader works through about 70 states, and the editor's own palette and fonts carry the rest */
+/* Hallmark | answered F1 | the copy is the owner's and stays as written; its straight quotes mark editor strings such as "jump to X" */
+/* Hallmark | answered F2 | the two "..." stand in for an asset name inside quoted toast text, the way the toast prints it */
+/* Hallmark | waive 71 | each card head sits 12px above its plate, a filled graph-colour box | the 70px reading runs to a small capture centred inside a plate that its row sizes */
+/* Hallmark | finish-review: subagent | 7 findings | 4 resolved 3 partial | gap: the sample graph, PIE, Details and full tooltip captures still show scaled, because their subjects sit at the capture edges or move between retakes */
+
+/* The engine's own font files, copied from Engine/Content/Slate/Fonts by RunComboTests.ps1 */
+@font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("fonts/Roboto-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Roboto"; font-weight: 500; font-display: swap; src: url("fonts/Roboto-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Roboto Condensed"; font-weight: 700; font-display: swap; src: url("fonts/Roboto-BoldCondensed.ttf") format("truetype"); }
+@font-face { font-family: "Droid Sans Mono"; font-weight: 400; font-display: swap; src: url("fonts/DroidSansMono.ttf") format("truetype"); }
+
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms;
+  --container: 1480px; --gutter: 56px; --rail: 12rem; --plate: 41rem;
+  --radius-card: 4px; --radius-capture: 6px; --rule-hair: 1px; --tracking-display: 0; --display-weight: 700;
+
+  /* The editor's palette, VA_ComboGraphPresentation.cpp. The colour table's swatches read these. */
+  --ue-NodeBody: #202326;
+  --ue-NodeBorder: #34393e;
+  --ue-Accent: #e0a43a;
+  --ue-Title: #f1f1f1;
+  --ue-TagText: #c9c9c9; --ue-TagBack: #2f343a;
+  --ue-Mono: #b4bac0;
+  --ue-Dim: #7f878f;
+  --ue-FlagText: #c8c8c8; --ue-FlagBack: #2a2e33;
+  --ue-ThumbnailFrame: #0d0d0d;
+  --ue-StripBack: #2b2f34;
+  --ue-Window: rgba(224,164,58,0.7);
+  --ue-Event: #ff6b6b;
+  --ue-BlendOut: #444a51;
+  --ue-Running: #2ad4ff;
+  --ue-Selected: #f0c24b;
+  --ue-Breakpoint: #e53935;
+  --ue-BreakpointRing: #111111;
+  --ue-PausedArrow: #ffd54a;
+  --ue-Warning: #f0b43a;
+  --ue-WarningBadge: #b8860b;
+  --ue-Error: #e53935;
+  --ue-PinNumber: #6e757c;
+  --ue-Pins: #ffffff;
+  --ue-Wire: #b9b9b9;
+  --ue-ChipBack: #2a2d31; --ue-ChipBorder: #50565e;
+  --ue-ChipText: #e6e6e6;
+  --ue-KeyBack: #d9d9d9; --ue-KeyText: #111111;
+  --ue-ActionBack: #3b4f63; --ue-ActionText: #e8f2fb;
+  --ue-MoreKeys: #9fb3c4;
+  --ue-Interrupt: #ff9f7a;
+  --ue-EventText: #ff8f8f;
+  --ue-AutoText: #9fb3c4; --ue-AutoBack: #23272b;
+  --ue-ChargeOn: #ffcf5a; --ue-ChargeOff: #4a4f57;
+  --ue-FaceA: #2f8f3e; --ue-FaceB: #b23a3a; --ue-FaceX: #2f62b3; --ue-FaceY: #b39b2f;
+  --ue-StartText: #9fd3ff; --ue-StartBorder: #3d4a55;
+  --ue-EndText: #ffb4a8; --ue-EndBorder: #5a3d3a;
+  --ue-TerminalBack: #1f262c;
+  --ue-HopBack: #22262a; --ue-HopBorder: #7a8794; --ue-HopText: #aab4be;
+  --ue-TooltipBack: #111214; --ue-TooltipBorder: #4b5159;
+  --ue-TooltipLabel: #7f868e; --ue-TooltipValue: #e3e6ea;
+  --ue-TooltipSection: #8f969e;
+  --ue-TooltipLine: #23272c;
+  --ue-ExecutorText: #9fd3ff;
+  --ue-TooltipTarget: #ffffff;
+  --ue-WarningBack: #2a2210; --ue-WarningText: #f3cf7a;
+  --ue-ErrorBack: #2d1918; --ue-ErrorText: #ffa096;
+
+  --color-paper: var(--ue-TooltipBack); --color-paper-2: var(--ue-NodeBody); --color-paper-3: var(--ue-ChipBack);
+  --color-graph: #262626;
+  --color-ink: var(--ue-TooltipValue); --color-ink-2: var(--ue-Mono); --color-head: var(--ue-Title); --color-muted: var(--ue-TooltipSection);
+  --color-rule: var(--ue-TooltipLine); --color-rule-2: var(--ue-NodeBorder);
+  --color-accent: var(--ue-Accent); --color-accent-ink: var(--ue-KeyText); --color-focus: var(--ue-Selected);
+  --color-issue: var(--ue-WarningBack); --color-issue-ink: var(--ue-WarningText);
+  --font-display: "Roboto Condensed", "Roboto", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Roboto", "Segoe UI", system-ui, sans-serif;
+  --font-code: "Droid Sans Mono", Consolas, ui-monospace, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-xl); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.5; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); overflow-wrap: break-word; }
+::selection { background: color-mix(in oklab, var(--color-accent) 30%, transparent); color: var(--color-head); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-decoration-color: var(--color-muted); text-underline-offset: 0.16em; transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
+a:hover { text-decoration-color: var(--color-accent); }
+a:active { color: var(--color-head); }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.1; color: var(--color-head); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h3 { font-family: var(--font-body); font-weight: 500; line-height: 1.3; }
+p { margin: 0; text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
+figure { margin: 0; }
+code { font-family: var(--font-code); font-size: 0.875em; color: var(--color-ink); }
+
+/* The page: a rail of sections beside the content */
+main { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--space-2xl); align-items: start; max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter) var(--space-3xl); }
+main > * { grid-column: 2; min-width: 0; }
+/* Spans every row, so the rail stays in view from the title to the last section */
+main > nav { grid-column: 1; grid-row: 1 / span 99; position: sticky; top: var(--space-xl); display: grid; }
+nav a { padding: var(--space-xs) 0 var(--space-xs) var(--space-md); font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); text-decoration: none; }
+nav a:hover { color: var(--color-head); }
+/* The section on screen, set by the script at the end of the page, marked with the node's amber stripe */
+nav a[aria-current] { font-weight: 500; color: var(--color-head); box-shadow: inset 2px 0 var(--color-accent); }
+
+header h1 { font-size: var(--text-3xl); }
+.lead { max-width: 65ch; margin-top: var(--space-md); color: var(--color-ink-2); }
+.lead + .lead { margin-top: var(--space-sm); }
+
+section { margin-top: var(--space-3xl); }
+section > h2 { font-size: var(--text-2xl); }
+section > p { max-width: 65ch; margin-top: var(--space-sm); }
+section > h3 { margin-top: var(--space-xl); font-size: var(--text-lg); }
+section > h3 + p { margin-top: var(--space-xs); }
+
+/* Terms: a two-column glossary */
+.terms { margin: var(--space-lg) 0 0; columns: 2 22rem; column-gap: var(--space-2xl); }
+.terms > div { break-inside: avoid; padding-bottom: var(--space-md); }
+.terms dt { font-weight: 500; color: var(--color-head); }
+.terms dd { max-width: 60ch; margin: var(--space-3xs) 0 0; }
+
+.mockups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
+.mockups + p { margin-top: var(--space-md); }
+
+/* Specimens: rows of three share their title, plate and notes lines */
+.grid { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr)); column-gap: var(--space-lg); row-gap: var(--space-xl); margin-top: var(--space-lg); }
+.card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--space-sm); align-content: start; }
+.card > * { min-width: 0; }
+.card.wide { grid-column: 1 / -1; grid-row: auto; grid-template-rows: none; }
+.card h3 { font-size: var(--text-md); }
+@container (min-width: 66.75rem) { .card.span-2 { grid-column: span 2; } }
+
+/* A plate: the capture on the graph panel's own colour, at 1:1 where it fits */
+.card > a, figure > a, .mockups > a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-graph); color: var(--color-ink); cursor: zoom-in; }
+.card > a img, figure > a img, .mockups > a img { border-radius: var(--radius-capture); }
+/* Toolbar strips run 1:1 into the right gutter, far enough to show every control */
+.card.strip > a { justify-items: start; margin-right: calc(-1 * var(--gutter)); padding-inline: 0; overflow-x: auto; scrollbar-width: thin; }
+.card.strip > a img { max-width: none; border-radius: 0; }
+
+/* Windows show the part of a large capture its card is about, at 1:1, anchored to the capture's centre or a corner so a retake keeps the subject in view. The link still opens the whole capture. */
+.zoom > a img, .issue > a img:is([src="preview_playing.png"], [src="node_outputs_8_wires.png"], [src="graph_simulating.png"]), .list > .card > a img[src="preview_error.png"] { width: 100%; max-width: none; object-fit: none; }
+.zoom > a img { height: 352px; }
+.issue > a img:is([src="preview_playing.png"], [src="node_outputs_8_wires.png"]) { height: 180px; }
+.issue > a img[src="preview_playing.png"], .list > .card > a img[src="preview_error.png"] { object-position: 0 0; }
+.issue > a img[src="node_outputs_8_wires.png"] { object-position: 50% 0; }
+.issue > a img[src="graph_simulating.png"] { height: 110px; object-position: 100% 0; }
+.list > .card > a img[src="preview_error.png"] { height: 200px; }
+
+.frames { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); padding-inline: var(--space-md); font-size: var(--text-xs); color: var(--color-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.card .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.25rem), 1fr)); gap: var(--space-lg); }
+.card .row.stack { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+figcaption { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+
+.card dl { margin: 0; }
+.card dt { font-size: var(--text-sm); color: var(--color-muted); }
+.card dt:not(:first-child) { margin-top: var(--space-sm); }
+.card dd { margin: var(--space-3xs) 0 0; }
+.card.wide dl { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: var(--space-xl); }
+.card.wide dt:not(:first-child) { margin-top: 0; }
+
+/* Large captures: one per row, the plate beside its notes where the column has room; the four zoom levels two by two */
+.grid.list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.list > .card { grid-column: 1 / -1; grid-row: auto; grid-template-rows: none; }
+.list > .card.zoom { grid-column: auto; }
+@container (max-width: 44rem) { .list > .card.zoom { grid-column: 1 / -1; } }
+@container (min-width: 64rem) {
+  .list > .card:not(.wide, .zoom) { grid-template-rows: auto 1fr; grid-template-columns: minmax(0, var(--plate)) minmax(0, 1fr); column-gap: var(--space-xl); }
+  .list > .card:not(.wide, .zoom) > a { grid-column: 1; grid-row: 1 / span 2; }
+  .list > .card:not(.wide, .zoom) > h3, .list > .card:not(.wide, .zoom) > dl { grid-column: 2; }
+}
+
+/* Known issues, in the tooltip's own warning panel colours */
+.card.issue > p { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-issue); color: var(--color-issue-ink); }
+
+table { width: 100%; margin-top: var(--space-sm); border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+th, td { padding: var(--space-xs) var(--space-lg) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); text-align: left; vertical-align: top; }
+th { border-bottom-color: var(--color-rule-2); font-weight: 500; color: var(--color-muted); white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
+.pair { white-space: nowrap; }
+.swatch { display: inline-block; width: 14px; height: 14px; margin-right: var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 3px; vertical-align: -2px; }
+
+/* Under 67rem the rail would leave the specimens one column, so it folds into a row under the title */
+@media (max-width: 67rem) {
+  :root { --gutter: 24px; }
+  main { display: block; padding-top: var(--space-xl); }
+  main > nav { position: static; display: flex; flex-wrap: wrap; column-gap: var(--space-lg); margin-top: var(--space-lg); }
+  nav a, nav a[aria-current] { padding-left: 0; font-size: var(--text-md); box-shadow: none; }
+}
+@media (max-width: 60rem) {
+  .card.wide dl { display: block; }
+  .card.wide dt:not(:first-child) { margin-top: var(--space-sm); }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; }
+  th, td { padding-right: var(--space-sm); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<h1>Combo graph editor: UI state catalog</h1>
+<p class="lead">Every state of the combo graph editor, captured from the running editor, for a visual polish pass. Each card shows one state, when a user sees it, what causes it and the parts of the screen involved. The style values the editor uses today are in a table near the end, and the original mockups are linked below.</p>
+<p class="lead">The captures are at 100 % UI scale in a maximized editor window, as most users see the editor. Graph parts are captured at zoom 1:1, so each graph unit is one image pixel. Click an image to open it at full size. An automated test makes every capture, so the set can be made again after any change. This set includes charge levels on wire labels, the JSON menu and the input playground in the Preview tab.</p>
+</header>
+<nav aria-label="Sections">
+  <a href="#terms">Terms</a>
+  <a href="#mockups">Mockups</a>
+  <a href="#nodes">Nodes</a>
+  <a href="#pins">Pins</a>
+  <a href="#labels">Wire labels</a>
+  <a href="#tooltips">Tooltips</a>
+  <a href="#graph">The whole graph</a>
+  <a href="#around">Around the graph</a>
+  <a href="#style">Style values</a>
+  <a href="#issues">Known issues</a>
+</nav>
+
+<section aria-labelledby="terms">
+<h2 id="terms">Terms</h2>
+<dl class="terms">
+  <div><dt>Combo graph</dt><dd>The picture of one combo: boxes (nodes) joined by lines (wires). A combo runs from Start along the wires.</dd></div>
+  <div><dt>Combo node</dt><dd>One attack. It plays an animation and lists its ways out.</dd></div>
+  <div><dt>Montage</dt><dd>The animation clip a combo node plays. The node shows its picture (thumbnail), its name and its length in seconds.</dd></div>
+  <div><dt>Start node, End node</dt><dd>The rounded pills where the combo begins and ends.</dd></div>
+  <div><dt>Transition node</dt><dd>The dashed box "jump to X". It sends the combo to node X without drawing a long wire back.</dd></div>
+  <div><dt>Rule (transition)</dt><dd>One way out of a combo node, for example "if the player presses Attack in the window, go to Light 2". Rules are numbered 1, 2, 3 from the top. Each rule has its own output pin and wire.</dd></div>
+  <div><dt>Pin</dt><dd>The small circle on a node's edge where a wire starts (right side) or ends (left side).</dd></div>
+  <div><dt>Wire</dt><dd>The line from a rule's pin to the next node. Its arrowhead points at the next node.</dd></div>
+  <div><dt>Wire label</dt><dd>The rounded label in the middle of a wire that says what triggers the rule: a key or action, the window mark, INT, an event or auto. The code calls it a chip.</dd></div>
+  <div><dt>Action</dt><dd>A named input, such as VA_TestAttack. Keys and gamepad buttons are mapped to actions.</dd></div>
+  <div><dt>Key display</dt><dd>The toolbar switch "Show keys": wire labels show action names, keyboard and mouse keys, or gamepad buttons.</dd></div>
+  <div><dt>Timeline strip</dt><dd>The thin bar at the bottom of a combo node. It is the montage from start (left) to end (right).</dd></div>
+  <div><dt>Window</dt><dd>The stretch of the animation where the next press can cut in. Orange on the timeline, an orange block on the wire label.</dd></div>
+  <div><dt>Event</dt><dd>A moment the animation reports, such as a hit. A red tick on the timeline, "EVT Hit" on the wire label.</dd></div>
+  <div><dt>Blend-out</dt><dd>The end of the animation, where it fades into whatever plays next. Grey stripes on the timeline.</dd></div>
+  <div><dt>INT (interrupt)</dt><dd>The rule can cut the current animation short instead of waiting for it to end.</dd></div>
+  <div><dt>auto</dt><dd>A rule with no key and no event. It is taken when the animation ends.</dd></div>
+  <div><dt>Direction, modifier</dt><dd>A rule can also ask for the movement input to point one way (forward, back, left, right, or neutral for none), counted from the camera or from the target, and for a second action held down, the modifier.</dd></div>
+  <div><dt>Link</dt><dd>A transition node can jump into another combo asset, at its first node or at a chosen node.</dd></div>
+  <div><dt>Hold, charge level</dt><dd>A rule can ask the player to hold the key for a time, such as 0.5 s. Each hold time of one key on a node is a level, and the player gets the highest level reached when they let go. A short press is the "tap" level.</dd></div>
+  <div><dt>Meter</dt><dd>The small bars at the end of a hold label: one bar per hold level of that key on the node, lit up to the label's own level.</dd></div>
+  <div><dt>Press lead</dt><dd>How long before a node starts a press may already count toward its hold. It is 0.2 s unless the node changes it.</dd></div>
+  <div><dt>Issue: error, warning</dt><dd>A problem the editor finds while you edit. An error (red) means the combo cannot work as drawn. A warning (amber) means it works but is probably a mistake.</dd></div>
+  <div><dt>Pulse</dt><dd>The slow breathing glow around a node that has an issue.</dd></div>
+  <div><dt>Badge</dt><dd>The "1 ISSUE" or "N ISSUES" tag on a node's top edge, red for errors and amber for warnings.</dd></div>
+  <div><dt>Selected</dt><dd>The node or wire label the user clicked last. Gold outline.</dd></div>
+  <div><dt>Hover</dt><dd>The mouse rests over something without clicking.</dd></div>
+  <div><dt>Tooltip</dt><dd>The panel that opens when the mouse rests over a node or a wire label for a moment.</dd></div>
+  <div><dt>PIE</dt><dd>Play In Editor: the game running inside the editor, so the graph can show what the game does.</dd></div>
+  <div><dt>Running</dt><dd>During PIE, the node the game is playing right now. Blue glow.</dd></div>
+  <div><dt>Breakpoint</dt><dd>A stop the designer sets on a node (red dot). When the game reaches that node, PIE pauses.</dd></div>
+  <div><dt>Paused</dt><dd>PIE stopped at a breakpoint. Yellow arrow, red glow and a PAUSED tag.</dd></div>
+  <div><dt>Details panel</dt><dd>The property list beside the graph. It shows the selected node's settings.</dd></div>
+  <div><dt>Preview tab</dt><dd>A 3D view beside the graph that plays the selected nodes' animations on a character.</dd></div>
+  <div><dt>Preview Anim Class</dt><dd>An animation blueprint set on the combo asset. With it, the Preview tab's character stands in an idle pose when no attack plays.</dd></div>
+  <div><dt>Input playground</dt><dd>The Preview tab's Input switch. A character runs the combo from the real keys or gamepad buttons, next to a target dummy, so the designer can play it.</dd></div>
+  <div><dt>JSON</dt><dd>A text form of the combo graph. The toolbar's JSON menu saves it to a file, loads it, and copies or pastes it.</dd></div>
+  <div><dt>Toast</dt><dd>A small notice that slides in at the bottom right of the editor and fades out.</dd></div>
+  <div><dt>Frame Data tab</dt><dd>The table under the graph with each node's and each rule's timing, in seconds and in frames at 30 or 60 fps.</dd></div>
+  <div><dt>Gameplay Debugger</dt><dd>The engine's debug overlay in PIE, opened with the apostrophe key. Its VA_Combo category shows the combo state of the pawn being debugged.</dd></div>
+  <div><dt>Message Log</dt><dd>The editor's message list. The "Combo Graph" page lists each issue, and clicking a node name jumps to it.</dd></div>
+  <div><dt>Graph units</dt><dd>Sizes in this page are in graph units: pixels at 100 % zoom and 100 % UI scale.</dd></div>
+</dl>
+
+</section>
+
+<section aria-labelledby="mockups">
+<h2 id="mockups">Mockups</h2>
+<p>The designs the editor was built from. Each link opens the picture, and the HTML file is the source with its CSS values.</p>
+<div class="mockups">
+  <a href="mockups/VA_ComboNodeStyle_A1Wire.png"><img src="mockups/VA_ComboNodeStyle_A1Wire.png" alt="Node style mockup"></a>
+  <a href="mockups/VA_ComboNodeTooltip.png"><img src="mockups/VA_ComboNodeTooltip.png" alt="Node tooltip mockup"></a>
+</div>
+<p>Sources: <a href="mockups/VA_ComboNodeStyle_A1Wire.html">VA_ComboNodeStyle_A1Wire.html</a> (nodes and wire labels), <a href="mockups/VA_ComboNodeTooltip.html">VA_ComboNodeTooltip.html</a> (node tooltip).</p>
+
+</section>
+
+<section aria-labelledby="nodes">
+<h2 id="nodes">Nodes</h2>
+<p>Combo nodes first, then Start, End and transition nodes. Unless a card says otherwise, nodes with an issue are shown at the brightest moment of their pulse.</p>
+<div class="grid">
+
+<article class="card wide">
+  <h3>Context: a small combo</h3>
+  <a href="graph_small.png"><img src="graph_small.png" alt="Start, node A and End"></a>
+  <dl>
+    <dt>When you see it</dt><dd>A combo with one attack: Start, combo node A, End.</dd>
+    <dt>What causes it</dt><dd>The cards below crop single parts out of graphs like this one.</dd>
+    <dt>Elements</dt><dd>Start node, combo node, End node, wires, wire labels, pins.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: default</h3>
+  <a href="node_default.png"><img src="node_default.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Most of the time: a node that is not selected, has no issue and is not playing.</dd>
+    <dt>What causes it</dt><dd>Nothing special. This is the resting look.</dd>
+    <dt>Elements</dt><dd>Amber stripe on the left, title, speed tag (x1.0), montage thumbnail, montage name, length, flag chip (WIN 30-70%), timeline strip, input pin (left), numbered output pin (right).</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: hovered</h3>
+  <a href="node_hovered.png"><img src="node_hovered.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The mouse rests over the node.</dd>
+    <dt>What causes it</dt><dd>Mouse over. The node itself does not change. After a moment the node tooltip opens (see Tooltips).</dd>
+    <dt>Elements</dt><dd>Same as default.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: selected</h3>
+  <a href="node_selected.png"><img src="node_selected.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking the node, until something else is clicked.</dd>
+    <dt>What causes it</dt><dd>A click. The Details panel then shows this node, and the Preview tab plays it.</dd>
+    <dt>Elements</dt><dd>Gold outline, 2 units wide, 5 units outside the node.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: breakpoint set</h3>
+  <a href="node_breakpoint.png"><img src="node_breakpoint.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The designer set a breakpoint on the node (right-click the node, Add Breakpoint).</dd>
+    <dt>What causes it</dt><dd>A breakpoint. In PIE the game will pause when it reaches this node.</dd>
+    <dt>Elements</dt><dd>Red dot with a dark ring on the top-left corner.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: running in PIE</h3>
+  <a href="node_pie_running.png"><img src="node_pie_running.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>While the game runs in the editor, on the node the player's character is playing.</dd>
+    <dt>What causes it</dt><dd>PIE and the character reaching this node. Here PIE is paused a few frames into node B by "Step to Next Node", which shows the running look.</dd>
+    <dt>Elements</dt><dd>Blue ring and blue glow, blue playhead on the timeline strip, thicker blue wire coming in.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: paused at a breakpoint</h3>
+  <a href="node_pie_paused.png"><img src="node_pie_paused.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>PIE stopped because the character reached a node with a breakpoint.</dd>
+    <dt>What causes it</dt><dd>A breakpoint on this node during PIE.</dd>
+    <dt>Elements</dt><dd>Yellow arrow left of the node, red ring and red glow, red PAUSED tag on the top edge, breakpoint dot.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Combo node: warning pulse, one period</h3>
+  <a href="node_pulse_warning_strip.png"><img src="node_pulse_warning_strip.png" alt=""></a>
+  <div class="frames"><span>0.0 s</span><span>0.2 s</span><span>0.4 s</span><span>0.6 s</span><span>0.8 s (peak)</span><span>1.0 s</span><span>1.2 s</span><span>1.4 s</span></div>
+  <dl>
+    <dt>When you see it</dt><dd>A node has at least one warning and no error. The glow breathes for as long as the warning exists.</dd>
+    <dt>What causes it</dt><dd>Here: the node has no montage. Other warnings: a rule with no wire and no trigger, a node nothing reaches, an action with no key, two actions on one node sharing a key, a montage that does not fit the preview character.</dd>
+    <dt>Elements</dt><dd>Amber stripe, amber "1 ISSUE" badge, two amber rings and a soft amber glow. One period is 1.6 s with a smooth ease in and out (cosine): dimmest at 0 s, brightest at 0.8 s.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Combo node: error pulse, one period</h3>
+  <a href="node_pulse_error_strip.png"><img src="node_pulse_error_strip.png" alt=""></a>
+  <div class="frames"><span>0.0 s</span><span>0.2 s</span><span>0.4 s</span><span>0.6 s</span><span>0.8 s (peak)</span><span>1.0 s</span><span>1.2 s</span><span>1.4 s</span></div>
+  <dl>
+    <dt>When you see it</dt><dd>A node has at least one error. The pulse and badge turn red even when the node also has warnings.</dd>
+    <dt>What causes it</dt><dd>Here: rule 1 waits for a window, but the montage has none (error), and rule 2 has no wire (warning), so the badge says 2 ISSUES. Other errors: a rule hidden behind an earlier one, a rule with a wire missing, a transition node without a target.</dd>
+    <dt>Elements</dt><dd>Red stripe, red "2 ISSUES" badge with white text, red rings and glow, a red outline on the label of the wire with the error. Same timing as the warning pulse.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: no montage</h3>
+  <a href="node_no_montage.png"><img src="node_no_montage.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A new node before an animation is picked, or after the animation was cleared.</dd>
+    <dt>What causes it</dt><dd>The node's Montage field is empty. That is a warning, so the node pulses.</dd>
+    <dt>Elements</dt><dd>Empty thumbnail frame, "no montage" text, no length, empty timeline strip, warning badge and pulse.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Combo node: hold without an input (error)</h3>
+  <a href="node_hold_no_input.png"><img src="node_hold_no_input.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule has a hold time, but no key or action that could be held.</dd>
+    <dt>What causes it</dt><dd>Error "Transition 1 has a 0.5 s hold time but no input action, so nothing can be held." Here the rule waits for the Hit event and has a 0.5 s hold time.</dd>
+    <dt>Elements</dt><dd>Red stripe, red pulse and "1 ISSUE" badge on the node, red outline on the rule's wire label.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Combo node: hold level out of reach (warning)</h3>
+  <a href="node_charge_unreachable.png"><img src="node_charge_unreachable.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A hold is longer than the player can hold the key while the node plays.</dd>
+    <dt>What causes it</dt><dd>Warning "Transition 2 is never reached. Its 1.0 s hold is longer than the 0.77 s the node plays plus its 0.2 s press lead." A held key is decided when the node ends at the latest.</dd>
+    <dt>Elements</dt><dd>Amber stripe, amber pulse and "1 ISSUE" badge on the node, amber outline on the "hold 1.0s" label.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Combo node: speed tags</h3>
+  <div class="row">
+    <figure><a href="node_speed_slow.png"><img src="node_speed_slow.png" alt=""></a><figcaption>x0.5</figcaption></figure>
+    <figure><a href="node_default.png"><img src="node_default.png" alt=""></a><figcaption>x1.0</figcaption></figure>
+    <figure><a href="node_speed_fast.png"><img src="node_speed_fast.png" alt=""></a><figcaption>x1.75</figcaption></figure>
+  </div>
+  <dl>
+    <dt>When you see it</dt><dd>Always. Every combo node shows its play speed.</dd>
+    <dt>What causes it</dt><dd>The node's Speed field. The length and the timeline marks are in play seconds at that speed, so a slow node shows a longer length.</dd>
+    <dt>Elements</dt><dd>Speed tag pill at the top right of the header.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: flag chips</h3>
+  <a href="node_flags.png"><img src="node_flags.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node with settings worth a glance: its window, the movement modes it may start in, a required target, a motion warp distance.</dd>
+    <dt>What causes it</dt><dd>WIN comes from the montage's window, GROUND and AIR from the movement filter, TARGET from "Requires Target", WARP from the warp distance. This node has five, and only four fit (see Known issues).</dd>
+    <dt>Elements</dt><dd>Small grey chips under the montage length.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Timeline: window only</h3>
+  <a href="node_timeline_window.png"><img src="node_timeline_window.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The montage has a window and no events.</dd>
+    <dt>What causes it</dt><dd>A window notify in the montage.</dd>
+    <dt>Elements</dt><dd>Orange span on the timeline strip, grey blend-out stripes at the end, WIN flag.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Timeline: events only</h3>
+  <a href="node_timeline_events.png"><img src="node_timeline_events.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The montage reports events (for example a hit) and has no window.</dd>
+    <dt>What causes it</dt><dd>Combo event notifies in the montage.</dd>
+    <dt>Elements</dt><dd>Thin red tick at each event, blend-out stripes, no WIN flag.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Timeline: blend-out only</h3>
+  <a href="node_timeline_blendout.png"><img src="node_timeline_blendout.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A montage without notifies.</dd>
+    <dt>What causes it</dt><dd>Every montage blends out at its end, so the stripes are always there.</dd>
+    <dt>Elements</dt><dd>Dark strip with grey stripes (3 units on, 3 off) from the blend-out start to the end.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Timeline: window, event and blend-out</h3>
+  <a href="node_default.png"><img src="node_default.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The usual attack montage: a window, a hit event in it, and the blend-out.</dd>
+    <dt>What causes it</dt><dd>Both notify kinds in the montage. This is the default node from above.</dd>
+    <dt>Elements</dt><dd>Orange window span, red event tick drawn over it, grey stripes at the end.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Timeline: playhead</h3>
+  <a href="node_pie_running.png"><img src="node_pie_running.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>During PIE, on the running node.</dd>
+    <dt>What causes it</dt><dd>The character is playing this node's montage. The playhead follows the montage's position.</dd>
+    <dt>Elements</dt><dd>Blue line, 2 units wide, with a faint 6 unit wide blue halo, on the timeline strip.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outputs: none</h3>
+  <a href="node_outputs_0.png"><img src="node_outputs_0.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The last attack of a combo, with no rules. This node is called Zero.</dd>
+    <dt>What causes it</dt><dd>The node has no rules. The combo ends after its animation.</dd>
+    <dt>Elements</dt><dd>Input pin only.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outputs: one</h3>
+  <a href="node_outputs_1.png"><img src="node_outputs_1.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node with a single way out.</dd>
+    <dt>What causes it</dt><dd>One rule.</dd>
+    <dt>Elements</dt><dd>One output pin numbered 1, centred on the right edge.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outputs: three</h3>
+  <a href="node_outputs_3.png"><img src="node_outputs_3.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A branching node, for example light, heavy or let the animation finish.</dd>
+    <dt>What causes it</dt><dd>Three rules. Their order is their priority, and the numbers match the rule numbers in messages.</dd>
+    <dt>Elements</dt><dd>Three numbered output pins stacked on the right edge.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outputs: many (eight)</h3>
+  <a href="node_outputs_8.png"><img src="node_outputs_8.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A hub node with many rules, for example the same key with different conditions.</dd>
+    <dt>What causes it</dt><dd>Eight rules.</dd>
+    <dt>Elements</dt><dd>Eight numbered output pins. The pin column is taller than the node body.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Outputs: many, with their wires</h3>
+  <a href="node_outputs_8_wires.png"><img src="node_outputs_8_wires.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>All eight rules of a hub node lead to the same next node.</dd>
+    <dt>What causes it</dt><dd>Eight wires to one input pin. Each wire gets a label.</dd>
+    <dt>Elements</dt><dd>Eight wires, eight wire labels, arrowheads into the next node.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Combo node: long names</h3>
+  <a href="node_long_names.png"><img src="node_long_names.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node or montage with a long name.</dd>
+    <dt>What causes it</dt><dd>The node name "Heavy Overhead Slam Into Ground Finisher" and the montage name "AM_Heavy_Overhead_Slam_Into_Ground_Finisher_02". The node keeps its 236 unit width.</dd>
+    <dt>Elements</dt><dd>Title, speed tag, montage name.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Overlap: selected with an issue</h3>
+  <a href="node_selected_issue.png"><img src="node_selected_issue.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The user clicks a node that has a warning or an error.</dd>
+    <dt>What causes it</dt><dd>Selection and an issue at once. Here: the node without a montage.</dd>
+    <dt>Elements</dt><dd>Gold selection outline outside the amber pulse rings, badge, amber stripe.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Overlap: running with an issue</h3>
+  <a href="node_running_issue.png"><img src="node_running_issue.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>During PIE, the running node also has an issue.</dd>
+    <dt>What causes it</dt><dd>Here the key display points at an empty key list, so node B's rule has a warning "action has no key".</dd>
+    <dt>Elements</dt><dd>Blue running ring and glow replace the pulse. The amber stripe and badge stay.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Overlap: paused with an issue</h3>
+  <a href="node_paused_issue.png"><img src="node_paused_issue.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>PIE stops at a breakpoint on a node that has an issue.</dd>
+    <dt>What causes it</dt><dd>The same warning as above, on node A, which has the breakpoint.</dd>
+    <dt>Elements</dt><dd>The paused look replaces the pulse. The badge sits beside the PAUSED tag, and the stripe is amber.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Start node: linked</h3>
+  <a href="start_linked.png"><img src="start_linked.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Every combo has one Start node. This is its normal look.</dd>
+    <dt>What causes it</dt><dd>Start's wire leads to the first attack. Its wire label shows the input that starts the combo.</dd>
+    <dt>Elements</dt><dd>Blue-grey pill with "START" in spaced capitals, output pin.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Start node: not linked</h3>
+  <a href="start_unlinked.png"><img src="start_unlinked.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The graph has nodes, but nothing is wired from Start.</dd>
+    <dt>What causes it</dt><dd>Warning "Start has no link, so the combo never starts".</dd>
+    <dt>Elements</dt><dd>Amber badge and amber pulse around the pill, empty output pin.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Start node: Preview Anim Class warning</h3>
+  <a href="start_anim_class.png"><img src="start_anim_class.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The combo asset's Preview Anim Class was made for another skeleton than the preview character.</dd>
+    <dt>What causes it</dt><dd>Warning "Preview Anim Class ABP_Unarmed_C does not fit preview mesh ..., so the Preview tab plays without it." Here the preview mesh is a test mesh with a skeleton of its own. The warning is about the whole asset, so it sits on Start.</dd>
+    <dt>Elements</dt><dd>Amber badge and amber pulse around the pill. The output pin stays linked.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Start node: selected</h3>
+  <a href="start_selected.png"><img src="start_selected.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking Start.</dd>
+    <dt>What causes it</dt><dd>A click.</dd>
+    <dt>Elements</dt><dd>Gold selection outline. It uses the combo node frame's rounded rectangle, not the pill shape (see Known issues).</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>End node</h3>
+  <a href="end.png"><img src="end.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Where a combo finishes.</dd>
+    <dt>What causes it</dt><dd>A rule's wire leads to End.</dd>
+    <dt>Elements</dt><dd>Red-brown pill with "END", input pin, arrowhead of the incoming wire.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Transition node: with a target</h3>
+  <a href="transition_target.png"><img src="transition_target.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule loops back or jumps far away, for example back to the first attack.</dd>
+    <dt>What causes it</dt><dd>A transition node whose target is set to node A.</dd>
+    <dt>Elements</dt><dd>Dark box with a dashed border, "jump to" and the target's name in bold.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Transition node: no target (error)</h3>
+  <a href="transition_no_target.png"><img src="transition_no_target.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A transition node was added, but no target was picked, or the target was deleted.</dd>
+    <dt>What causes it</dt><dd>Error "its target node is not set or no longer exists, so the combo stops here".</dd>
+    <dt>Elements</dt><dd>"jump to no target", red badge, red pulse.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Transition node: selected</h3>
+  <a href="transition_selected.png"><img src="transition_selected.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking a transition node.</dd>
+    <dt>What causes it</dt><dd>A click.</dd>
+    <dt>Elements</dt><dd>Gold selection outline around the dashed box.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Transition node: link to another graph</h3>
+  <a href="transition_link.png"><img src="transition_link.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule continues the combo in another combo asset, such as a shared finisher.</dd>
+    <dt>What causes it</dt><dd>Target Graph is CG_VA_LinkTarget and no target node is set, so the combo enters that graph at its first node.</dd>
+    <dt>Elements</dt><dd>Dashed box, "jump to" and the graph's name in bold.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Transition node: link to a node in another graph</h3>
+  <a href="transition_link_node.png"><img src="transition_link_node.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule continues the combo at a chosen node of another combo asset.</dd>
+    <dt>What causes it</dt><dd>Target Graph is CG_VA_LinkTarget and the target node is its node F2.</dd>
+    <dt>Elements</dt><dd>"jump to" and "CG_VA_LinkTarget: F2" in bold, the graph's name, a colon and the node's name.</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="pins">
+<h2 id="pins">Pins</h2>
+<div class="grid">
+
+<article class="card">
+  <h3>Pin: linked output</h3>
+  <a href="pin_linked.png"><img src="pin_linked.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule that has a wire.</dd>
+    <dt>What causes it</dt><dd>The rule is connected to a next node.</dd>
+    <dt>Elements</dt><dd>Filled white pin, rule number to its left, wire leaving to the right.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Pin: linked input</h3>
+  <a href="pin_linked_input.png"><img src="pin_linked_input.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node that some wire leads into.</dd>
+    <dt>What causes it</dt><dd>At least one wire ends here.</dd>
+    <dt>Elements</dt><dd>Filled white pin near the top of the left edge, arrowhead of the incoming wire.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Pin: unlinked</h3>
+  <a href="pin_unlinked.png"><img src="pin_unlinked.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule without a wire.</dd>
+    <dt>What causes it</dt><dd>The rule is not connected. That is a warning or an error, so the node also pulses.</dd>
+    <dt>Elements</dt><dd>Hollow white pin with its rule number.</dd>
+  </dl>
+</article>
+
+<article class="card span-2">
+  <h3>Pin: hovered</h3>
+  <a href="pin_hovered.png"><img src="pin_hovered.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The mouse rests on a pin, for example before dragging a new wire.</dd>
+    <dt>What causes it</dt><dd>Mouse over the output pin of node A.</dd>
+    <dt>Elements</dt><dd>The pin, and the wire from it, which the engine highlights while other wires dim.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Pin: rule numbers</h3>
+  <a href="pin_numbers.png"><img src="pin_numbers.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>On every combo node with rules.</dd>
+    <dt>What causes it</dt><dd>Rules are numbered from 1 by their order, the same numbers the issue messages use.</dd>
+    <dt>Elements</dt><dd>Small grey numbers left of each output pin.</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="labels">
+<h2 id="labels">Wire labels</h2>
+<p>Each wire out of a combo node carries a label that says what triggers its rule. The parts, from left to right: the key or action, "+N" for more keys, "no key", the direction and modifier ("fwd", "tgt back", "with VA_TestAlt"), the hold ("tap" or "hold 0.5s"), the window mark, INT, the hold meter, the event and auto.</p>
+<div class="grid">
+
+<article class="card">
+  <h3>Action name</h3>
+  <a href="chip_action.png"><img src="chip_action.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is set to Action (the default).</dd>
+    <dt>What causes it</dt><dd>A rule triggered by an input action, here VA_TestAttack. Without INT, it is taken when the animation ends if the key was pressed.</dd>
+    <dt>Elements</dt><dd>Blue-grey box with the action name in bold mono text.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Keyboard key</h3>
+  <a href="chip_keyboard.png"><img src="chip_keyboard.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is set to Keyboard and mouse.</dd>
+    <dt>What causes it</dt><dd>The rule's action is mapped to K.</dd>
+    <dt>Elements</dt><dd>Light grey key cap with dark text, INT after it.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>More keys: "+N"</h3>
+  <a href="chip_more_keys.png"><img src="chip_more_keys.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The action has more than one key on the shown device.</dd>
+    <dt>What causes it</dt><dd>VA_TestAttack is mapped to the left mouse button and to J. The label shows the first key and "+1". Hovering lists every key.</dd>
+    <dt>Elements</dt><dd>Key cap "LMB", "+1" in blue-grey, window mark, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Gamepad button</h3>
+  <a href="chip_gamepad.png"><img src="chip_gamepad.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is set to Gamepad.</dd>
+    <dt>What causes it</dt><dd>The action is mapped to the bottom face button (A). Face buttons are round and coloured: A green, B red, X blue, Y yellow. Other gamepad keys use the key cap.</dd>
+    <dt>Elements</dt><dd>Round green button with "A", window mark, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>No key</h3>
+  <a href="chip_no_key.png"><img src="chip_no_key.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The action has no key on the shown device.</dd>
+    <dt>What causes it</dt><dd>VA_TestAlt is mapped to K only, and key display is Gamepad. The label falls back to the action name. This alone is not an issue.</dd>
+    <dt>Elements</dt><dd>Action box, "no key" in light red, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Interrupt: INT</h3>
+  <a href="chip_interrupt.png"><img src="chip_interrupt.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule may cut the animation short at any time.</dd>
+    <dt>What causes it</dt><dd>The rule's "Transition Interrupts" setting, without the window requirement.</dd>
+    <dt>Elements</dt><dd>Action box, "INT" in bold salmon.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Window mark</h3>
+  <a href="chip_window.png"><img src="chip_window.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule may cut in only inside the montage's window.</dd>
+    <dt>What causes it</dt><dd>"Transition Interrupts" and "Requires Transition Window" on the rule.</dd>
+    <dt>Elements</dt><dd>Small orange block (the same colour as the window on the timeline), then INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Event: EVT</h3>
+  <a href="chip_event.png"><img src="chip_event.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule waits for an event from the animation or the game, such as a hit.</dd>
+    <dt>What causes it</dt><dd>The rule's Gameplay Event, here the tag ending in Hit. The label shows the tag's last part.</dd>
+    <dt>Elements</dt><dd>No key box, INT, "EVT Hit" in light red.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>auto</h3>
+  <a href="chip_auto.png"><img src="chip_auto.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A rule without key and without event.</dd>
+    <dt>What causes it</dt><dd>The rule is taken when the animation ends.</dd>
+    <dt>Elements</dt><dd>Darker label with "auto" in blue-grey.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Start label</h3>
+  <a href="chip_start.png"><img src="chip_start.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>On the wire from Start.</dd>
+    <dt>What causes it</dt><dd>The combo asset's Activation Input, the action that starts the combo.</dd>
+    <dt>Elements</dt><dd>Action box (or key, by key display), then "start".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Direction</h3>
+  <a href="chip_direction.png"><img src="chip_direction.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule is taken only while the movement input points one way.</dd>
+    <dt>What causes it</dt><dd>The rule's Direction is Forward, counted from the camera, the default Direction Space.</dd>
+    <dt>Elements</dt><dd>Action box, "fwd", window mark, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Direction from the target</h3>
+  <a href="chip_direction_target.png"><img src="chip_direction_target.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The direction counts from the target instead of the camera, for example "away from the enemy".</dd>
+    <dt>What causes it</dt><dd>Direction Back with Direction Space set to Target.</dd>
+    <dt>Elements</dt><dd>Action box, "tgt back", window mark, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Direction and modifier</h3>
+  <a href="chip_direction_modifier.png"><img src="chip_direction_modifier.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule needs a direction and a second action held down.</dd>
+    <dt>What causes it</dt><dd>Direction Left and Modifier Action VA_TestAlt.</dd>
+    <dt>Elements</dt><dd>Action box, "left with VA_TestAlt", window mark, INT. The modifier follows key display like the main key.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Modifier</h3>
+  <a href="chip_modifier.png"><img src="chip_modifier.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule needs a second action held down, in any direction.</dd>
+    <dt>What causes it</dt><dd>Modifier Action VA_TestAlt with Direction Any.</dd>
+    <dt>Elements</dt><dd>Action box, "with VA_TestAlt", window mark, INT.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Hovered: conditions in the label tooltip</h3>
+  <a href="chip_conditions_tooltip.png"><img src="chip_conditions_tooltip.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The mouse rests on a label with a direction or a modifier.</dd>
+    <dt>What causes it</dt><dd>The tooltip spells the conditions out, here "Movement input Left, relative to the camera" and "While holding" with VA_TestAlt's keys.</dd>
+    <dt>Elements</dt><dd>The action's keys, one line per condition, then when the rule is taken.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Context: a key with hold levels</h3>
+  <a href="graph_charge.png"><img src="graph_charge.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node where one key does different things for a tap, a 0.5 s hold and a 1.0 s hold, like the charge sample in the mockup.</dd>
+    <dt>What causes it</dt><dd>Light 1 has three rules on VA_TestAttack: a tap in the window goes to Light 2, a 0.5 s hold to Heavy and a 1.0 s hold to Charged Spin. The holds are decided when Light 1 ends. Key display is Action.</dd>
+    <dt>Elements</dt><dd>Hold labels on Light 1's three wires. The "hold 0.5s" label sits above its short wire (see Known issues).</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Hold labels: Action</h3>
+  <div class="row">
+    <figure><a href="chip_charge_tap_action.png"><img src="chip_charge_tap_action.png" alt=""></a><figcaption>tap</figcaption></figure>
+    <figure><a href="chip_charge_half_action.png"><img src="chip_charge_half_action.png" alt=""></a><figcaption>hold 0.5s</figcaption></figure>
+    <figure><a href="chip_charge_full_action.png"><img src="chip_charge_full_action.png" alt=""></a><figcaption>hold 1.0s</figcaption></figure>
+  </div>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is Action, on a node where the key has hold levels.</dd>
+    <dt>What causes it</dt><dd>Each rule's Hold Time. A hold time of 0 is the "tap" level. When a key has holds on a node, every rule of that key shows its level, so its tap rule says "tap".</dd>
+    <dt>Elements</dt><dd>Action box, then "tap" or "hold 0.5s" in light grey, the window mark and INT when the rule has them, then the meter: one bar per hold level, lit up to this label's level. A tap has no meter.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Hold labels: Keyboard and mouse</h3>
+  <div class="row">
+    <figure><a href="chip_charge_tap_kbm.png"><img src="chip_charge_tap_kbm.png" alt=""></a><figcaption>tap</figcaption></figure>
+    <figure><a href="chip_charge_half_kbm.png"><img src="chip_charge_half_kbm.png" alt=""></a><figcaption>hold 0.5s</figcaption></figure>
+    <figure><a href="chip_charge_full_kbm.png"><img src="chip_charge_full_kbm.png" alt=""></a><figcaption>hold 1.0s</figcaption></figure>
+  </div>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is Keyboard and mouse.</dd>
+    <dt>What causes it</dt><dd>The same rules. VA_TestAttack is mapped to the left mouse button and J, so the label shows LMB and "+1".</dd>
+    <dt>Elements</dt><dd>Key cap, "+1", the level text, window mark and INT, meter.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Hold labels: Gamepad</h3>
+  <div class="row">
+    <figure><a href="chip_charge_tap_gamepad.png"><img src="chip_charge_tap_gamepad.png" alt=""></a><figcaption>tap</figcaption></figure>
+    <figure><a href="chip_charge_half_gamepad.png"><img src="chip_charge_half_gamepad.png" alt=""></a><figcaption>hold 0.5s</figcaption></figure>
+    <figure><a href="chip_charge_full_gamepad.png"><img src="chip_charge_full_gamepad.png" alt=""></a><figcaption>hold 1.0s</figcaption></figure>
+  </div>
+  <dl>
+    <dt>When you see it</dt><dd>Key display is Gamepad.</dd>
+    <dt>What causes it</dt><dd>The same rules. VA_TestAttack is mapped to the bottom face button.</dd>
+    <dt>Elements</dt><dd>Round green A button, the level text, window mark and INT, meter.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Hovered: a hold label's tooltip</h3>
+  <a href="chip_charge_tooltip.png"><img src="chip_charge_tooltip.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A moment after the mouse rests on a hold label.</dd>
+    <dt>What causes it</dt><dd>Hover on the "hold 0.5s" label. Besides the keys, the tooltip names the rule's level and lists every level of the key on this node.</dd>
+    <dt>Elements</dt><dd>The engine's light text tooltip: the action and its mapping context, the keys by device, "Transition 2: hold 0.5 s, taken when the node ends" and "Charge levels: tap, 0.5 s, 1.0 s on this node".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outlined: error</h3>
+  <a href="chip_issue_error.png"><img src="chip_issue_error.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule on this wire has an error.</dd>
+    <dt>What causes it</dt><dd>Here the rule needs a window, and the montage has none, so it never cuts in.</dd>
+    <dt>Elements</dt><dd>Red label border. The node also pulses red.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Outlined: warning</h3>
+  <a href="chip_issue_warning.png"><img src="chip_issue_warning.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The rule on this wire has a warning.</dd>
+    <dt>What causes it</dt><dd>Here the action VA_TestAlt has no key in the asset's key list.</dd>
+    <dt>Elements</dt><dd>Amber label border. The node also pulses amber.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Hovered</h3>
+  <a href="chip_hovered.png"><img src="chip_hovered.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The mouse rests on a wire label.</dd>
+    <dt>What causes it</dt><dd>Mouse over. The label counts as its wire, so the wire highlights and the label tooltip opens (next card).</dd>
+    <dt>Elements</dt><dd>Label, the wire drawn brighter and thicker.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Hovered: the label tooltip</h3>
+  <a href="chip_tooltip.png"><img src="chip_tooltip.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A moment after the mouse rests on a wire label.</dd>
+    <dt>What causes it</dt><dd>Hover. It lists every key of the action by device, and when the rule is taken.</dd>
+    <dt>Elements</dt><dd>The engine's standard text tooltip: light box, dark text.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Selected after a click</h3>
+  <a href="chip_selected.png"><img src="chip_selected.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking a wire label.</dd>
+    <dt>What causes it</dt><dd>A click selects the rule: the node is selected and the Details panel scrolls to the rule and highlights it (see Around the graph).</dd>
+    <dt>Elements</dt><dd>Gold label border, gold outline 1 unit outside it, the source node's selection outline.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Raised on a short wire</h3>
+  <a href="chip_raised.png"><img src="chip_raised.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Two nodes sit close together, so the wire between them is too short for its label.</dd>
+    <dt>What causes it</dt><dd>The label first tries the wire's middle, then points along the wire. When every point overlaps a node, it moves straight above or below the middle, clear of the nodes.</dd>
+    <dt>Elements</dt><dd>Label above or below the short wire.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Running wire</h3>
+  <a href="wire_running.png"><img src="wire_running.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>During PIE, on the wire into the running node.</dd>
+    <dt>What causes it</dt><dd>The character moved from A to B along this wire.</dd>
+    <dt>Elements</dt><dd>Blue wire, 3 units wide instead of 2, its label, the running node's glow.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Arrowhead</h3>
+  <a href="wire_arrowhead.png"><img src="wire_arrowhead.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>At the end of every wire.</dd>
+    <dt>What causes it</dt><dd>Wires point at the node they lead to.</dd>
+    <dt>Elements</dt><dd>The engine's graph arrowhead in the wire colour, at the input pin.</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="tooltips">
+<h2 id="tooltips">Tooltips</h2>
+<p>A combo node's tooltip opens when the mouse rests on the node. Fields at their default values are left out, and problems come last.</p>
+<div class="grid list">
+
+<article class="card">
+  <h3>Node tooltip: full</h3>
+  <a href="tooltip_full.png"><img src="tooltip_full.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Hovering a node with many settings changed.</dd>
+    <dt>What causes it</dt><dd>Speed 1.25, a movement filter, movement modes during and after, a required target, warp settings, collision channels, a breakpoint and four rules, one with a tag condition and one into a transition node.</dd>
+    <dt>Elements</dt><dd>Header with title, "Combo node" tag and executor name, thumbnail with montage rows, large timeline with tick labels, transitions table (number, label, conditions, target), sections MOVEMENT, TARGET AND WARP, COLLISION and DEBUG in two columns, footer.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Node tooltip: minimal</h3>
+  <a href="tooltip_minimal.png"><img src="tooltip_minimal.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Hovering a plain node.</dd>
+    <dt>What causes it</dt><dd>Every optional field is at its default, so only the montage, the timeline, the transitions and the DEBUG section show.</dd>
+    <dt>Elements</dt><dd>Header, montage rows, timeline, one transition, DEBUG with the node id, footer.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Node tooltip: errors and warnings</h3>
+  <a href="tooltip_problems.png"><img src="tooltip_problems.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Hovering a node that has issues.</dd>
+    <dt>What causes it</dt><dd>An error (a window rule on a montage without a window) and a warning (a rule without a wire). Errors come first.</dd>
+    <dt>Elements</dt><dd>Problems panel at the bottom, dark red when there is an error: a round "!" per problem, red for errors and amber for warnings, and the message. A rule without a wire shows "not connected" in red in the table.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Node tooltip: hold levels</h3>
+  <a href="tooltip_charge.png"><img src="tooltip_charge.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Hovering a node whose key has hold levels.</dd>
+    <dt>What causes it</dt><dd>Light 1 of the charge sample. Its press lead is 0.3 s instead of the default 0.2 s, so the Charge row shows.</dd>
+    <dt>Elements</dt><dd>Each rule's label in the transitions table carries its level and meter, and the two holds say "at the node end". The rows under the montage gain "Charge: a press counts from 0.30 s before the start".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Node tooltip: links to other graphs</h3>
+  <a href="tooltip_links.png"><img src="tooltip_links.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Hovering a node whose rules lead to transition nodes that link to another graph.</dd>
+    <dt>What causes it</dt><dd>A's rules go to Finisher and Spin, two transition nodes linked to CG_VA_LinkTarget.</dd>
+    <dt>Elements</dt><dd>Each rule row names its target: "jump to CG_VA_LinkTarget" and "jump to CG_VA_LinkTarget: F2".</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="graph">
+<h2 id="graph">The whole graph</h2>
+<div class="grid list">
+
+<article class="card wide">
+  <h3>Sample graph</h3>
+  <a href="graph_sample.png"><img src="graph_sample.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A typical combo, like the mockup: three branches after Light 1, a finisher, a loop back through a transition node.</dd>
+    <dt>What causes it</dt><dd>Heavy has an error (red pulse) and Charged Spin a warning (amber pulse).</dd>
+    <dt>Elements</dt><dd>Every node kind, wires with labels, issue badges, the corner text.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Corner text</h3>
+  <a href="graph_corner_text.png"><img src="graph_corner_text.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Always, at the bottom right of the graph.</dd>
+    <dt>What causes it</dt><dd>The engine's graph editor shows the kind of graph there.</dd>
+    <dt>Elements</dt><dd>"COMBO GRAPH" in the engine's large faint corner style.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Empty graph</h3>
+  <a href="graph_empty.png"><img src="graph_empty.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A new combo asset, or one where every node except Start was deleted.</dd>
+    <dt>What causes it</dt><dd>Only the Start node exists. Start needs no link here, so it has no warning.</dd>
+    <dt>Elements</dt><dd>"Right-click to add a combo node" at the top, Start node in the middle, corner text.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>PIE: SIMULATING</h3>
+  <a href="graph_simulating.png"><img src="graph_simulating.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Whenever the game runs in the editor.</dd>
+    <dt>What causes it</dt><dd>PIE is running. The engine's graph editor shows it at the top right.</dd>
+    <dt>Elements</dt><dd>"SIMULATING" in the engine's style.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>PIE: the whole graph, paused</h3>
+  <a href="graph_pie.png"><img src="graph_pie.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>PIE paused at the breakpoint on node A of a three-attack combo.</dd>
+    <dt>What causes it</dt><dd>A breakpoint on A and the player pressing attack.</dd>
+    <dt>Elements</dt><dd>Paused node, SIMULATING, the engine's orange frame around the graph during PIE, the other nodes at rest.</dd>
+  </dl>
+</article>
+
+<article class="card zoom">
+  <h3>Zoom 1:1</h3>
+  <a href="graph_zoom_100.png"><img src="graph_zoom_100.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>At the default zoom.</dd>
+    <dt>What causes it</dt><dd>Zoom 100 %. The graph is larger than the view.</dd>
+    <dt>Elements</dt><dd>Everything at full size.</dd>
+  </dl>
+</article>
+
+<article class="card zoom">
+  <h3>Zoom 50 %</h3>
+  <a href="graph_zoom_50.png"><img src="graph_zoom_50.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Zoomed out to see a whole combo.</dd>
+    <dt>What causes it</dt><dd>Zoom level -4 (50 %). The engine starts to simplify graphs at this level.</dd>
+    <dt>Elements</dt><dd>Smaller text, labels and thumbnails.</dd>
+  </dl>
+</article>
+
+<article class="card zoom">
+  <h3>Zoom 25 %</h3>
+  <a href="graph_zoom_25.png"><img src="graph_zoom_25.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Zoomed far out on a large combo.</dd>
+    <dt>What causes it</dt><dd>Zoom level -6 (25 %), the engine's low detail level.</dd>
+    <dt>Elements</dt><dd>Small nodes, labels and text.</dd>
+  </dl>
+</article>
+
+<article class="card zoom">
+  <h3>Zoom 15 %: the low-zoom view</h3>
+  <a href="graph_zoom_15.png"><img src="graph_zoom_15.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Zoomed out almost all the way.</dd>
+    <dt>What causes it</dt><dd>Zoom level -10 (15 %), the engine's lowest detail level.</dd>
+    <dt>Elements</dt><dd>The graph's shape. Text is too small to read.</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="around">
+<h2 id="around">Around the graph</h2>
+<div class="grid list">
+
+<article class="card wide">
+  <h3>The whole editor</h3>
+  <a href="editor_window.png"><img src="editor_window.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The combo asset editor with a rule selected.</dd>
+    <dt>What causes it</dt><dd>Opening a combo asset, then clicking a wire label.</dd>
+    <dt>Elements</dt><dd>Toolbar, graph, Details panel, Preview tab.</dd>
+  </dl>
+</article>
+
+<article class="card wide strip">
+  <h3>Toolbar: outside PIE</h3>
+  <a href="toolbar_debug_off.png"><img src="toolbar_debug_off.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>While the game is not running.</dd>
+    <dt>What causes it</dt><dd>The debug buttons need a running game, so they are disabled.</dd>
+    <dt>Elements</dt><dd>The debug target menu (Auto), Resume, Advance One Frame and Step to Next Node (greyed out), Play and Stop, the "Show keys" switch. The Save and Browse buttons sit to the left of this strip (see the whole editor).</dd>
+  </dl>
+</article>
+
+<article class="card wide strip">
+  <h3>Toolbar: PIE paused</h3>
+  <a href="toolbar_debug_on.png"><img src="toolbar_debug_on.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>PIE is paused at a breakpoint.</dd>
+    <dt>What causes it</dt><dd>The debug buttons are enabled while PIE is paused.</dd>
+    <dt>Elements</dt><dd>Resume, Advance One Frame and Step to Next Node enabled, Stop enabled.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Show keys switch</h3>
+  <div class="row stack">
+    <figure><a href="toolbar_keys_action.png"><img src="toolbar_keys_action.png" alt=""></a><figcaption>Action</figcaption></figure>
+    <figure><a href="toolbar_keys_kbm.png"><img src="toolbar_keys_kbm.png" alt=""></a><figcaption>Keyboard and mouse</figcaption></figure>
+    <figure><a href="toolbar_keys_gamepad.png"><img src="toolbar_keys_gamepad.png" alt=""></a><figcaption>Gamepad</figcaption></figure>
+  </div>
+  <dl>
+    <dt>When you see it</dt><dd>Always, in the toolbar. The choice is remembered per user.</dd>
+    <dt>What causes it</dt><dd>A click on one of the three segments. Every wire label switches at once.</dd>
+    <dt>Elements</dt><dd>"Show keys:" label and the engine's segmented control.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Toolbar: JSON menu, open</h3>
+  <a href="toolbar_json_menu.png"><img src="toolbar_json_menu.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking JSON in the toolbar.</dd>
+    <dt>What causes it</dt><dd>The menu saves the combo graph to a JSON file, replaces it from a file, copies it to the clipboard as JSON, or replaces it from the clipboard.</dd>
+    <dt>Elements</dt><dd>The engine's dropdown menu with Export JSON..., Import JSON..., Copy as JSON and Paste JSON, each with its icon.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Details: a rule highlighted</h3>
+  <a href="details_rule.png"><img src="details_rule.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After clicking a wire label.</dd>
+    <dt>What causes it</dt><dd>The click selects the node and highlights its rule in the Details panel.</dd>
+    <dt>Elements</dt><dd>The node's properties. The rule's row (Index [0]) gets the engine's blue highlight frame.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Toast: save refused</h3>
+  <a href="toast_save_refused.png"><img src="toast_save_refused.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Saving from the combo editor while the graph has errors.</dd>
+    <dt>What causes it</dt><dd>The combo editor's Save checks the graph and refuses when it finds errors. Warnings never stop a save.</dd>
+    <dt>Elements</dt><dd>Fail icon, "... was not saved. It has 1 error.", the first errors, buttons Show errors, Save anyway and Dismiss.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Toast: saved with errors</h3>
+  <a href="toast_saved_with_errors.png"><img src="toast_saved_with_errors.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The asset was saved another way (Save All, the Content Browser, closing the editor) while it has errors.</dd>
+    <dt>What causes it</dt><dd>Those save paths cannot be stopped, so the editor reports the errors after the save.</dd>
+    <dt>Elements</dt><dd>"... saved with 1 error" and a Show errors button.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Frame Data tab</h3>
+  <a href="frame_data.png"><img src="frame_data.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Under the graph, open by default. One row per combo node, then one row per rule of the node.</dd>
+    <dt>What causes it</dt><dd>A buffers presses for 0.2 s and can hit from 0.3 to 0.6 s, as a hit detection plugin such as VA_ComboSequencerTracer reports it. Rule 1 enters B at its section S2 with a 0.05 s blend.</dd>
+    <dt>Elements</dt><dd>Columns Node or rule, Montage, Length, Active, Window, Blend out, Buffer, Event, Earliest leave, Hold, Start section and Blend in. Times show seconds and frames, at the 30 or 60 fps picked above the table.</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Message Log: Combo Graph</h3>
+  <a href="message_log.png"><img src="message_log.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After "Show errors", or in the Message Log window, page "Combo Graph".</dd>
+    <dt>What causes it</dt><dd>Every check on save fills this list, one line per issue with its severity.</dd>
+    <dt>Elements</dt><dd>The engine's message list. The node name is a link that opens the graph at that node. This capture shows the list in a window of its own.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview: idle</h3>
+  <a href="preview_idle.png"><img src="preview_idle.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The Preview tab before anything is selected.</dd>
+    <dt>What causes it</dt><dd>No combo node is selected.</dd>
+    <dt>Elements</dt><dd>Empty scene, overlay text "Select combo nodes to preview them", Replay and Stop buttons, Loop, Input and Target boxes.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview: playing a path</h3>
+  <a href="preview_playing.png"><img src="preview_playing.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Several connected combo nodes are selected.</dd>
+    <dt>What causes it</dt><dd>Selecting Light 1, Light 2 and Finisher plays them in order, the way a player would see them.</dd>
+    <dt>Elements</dt><dd>Character, overlay with the playing node ("Light 2 (2 of 3)") and the transitions.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview: idle pose from the Preview Anim Class</h3>
+  <a href="preview_anim_class_idle.png"><img src="preview_anim_class_idle.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The selected nodes finished playing and Loop is off, or before the first attack starts.</dd>
+    <dt>What causes it</dt><dd>The asset's Preview Anim Class is the mannequin's animation blueprint, so the character goes back to its idle pose between attacks instead of the reference pose.</dd>
+    <dt>Elements</dt><dd>Character in the idle pose, "Finished" in the overlay, Loop unchecked.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview: a hold on the path</h3>
+  <a href="preview_charge_hold.png"><img src="preview_charge_hold.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The selected path takes a hold rule.</dd>
+    <dt>What causes it</dt><dd>Light 1 and Heavy of the charge sample are selected. Heavy follows a 0.5 s hold that is taken when Light 1 ends, so the preview assumes the player held that long and starts Heavy where Light 1 starts to blend out.</dd>
+    <dt>Elements</dt><dd>Overlay with the playing node ("Heavy (2 of 2)") and the line "Light 1 &rarr; Heavy, transition 2: blend-out start at 1.90 s (assumes hold 0.5s)".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview: refused, overlay</h3>
+  <a href="preview_error.png"><img src="preview_error.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>The selection cannot play as one path.</dd>
+    <dt>What causes it</dt><dd>Light 2 and Heavy are on different branches.</dd>
+    <dt>Elements</dt><dd>The overlay repeats the toast's text, nothing plays.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview toast: not on one path</h3>
+  <a href="toast_preview_path.png"><img src="toast_preview_path.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Selecting combo nodes that are not on one path.</dd>
+    <dt>What causes it</dt><dd>Two selected nodes on different branches, or with a gap between them.</dd>
+    <dt>Elements</dt><dd>Fail toast: "Light 2 and Heavy are not on one path" and the reason.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview toast: skeleton mismatch</h3>
+  <a href="toast_preview_skeleton.png"><img src="toast_preview_skeleton.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Selecting a node whose animation does not fit the preview character.</dd>
+    <dt>What causes it</dt><dd>The asset's Preview Mesh uses another skeleton than the montage.</dd>
+    <dt>Elements</dt><dd>Fail toast naming the node, the montage, the mesh and the skeleton.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Preview toast: no preview mesh</h3>
+  <a href="toast_preview_no_mesh.png"><img src="toast_preview_no_mesh.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>Selecting nodes when there is no character to play them on.</dd>
+    <dt>What causes it</dt><dd>No Preview Mesh is set, and no selected node has a montage to take one from.</dd>
+    <dt>Elements</dt><dd>Fail toast "No preview mesh" with a hint.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Playground: Input on</h3>
+  <a href="playground_idle.png"><img src="playground_idle.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After ticking Input in the Preview tab.</dd>
+    <dt>What causes it</dt><dd>The input playground: a character runs the combo from the asset's keys. Target is ticked, so a target dummy stands in front of it. The camera moves to a side view.</dd>
+    <dt>Elements</dt><dd>Character in its idle pose, the dummy, Input and Target ticked. The overlay says "Input: waiting for IA_VA_TestAttack. Esc releases the keys." and, under it, how the combo starts: "LMB +1 start -&gt; Walk".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Playground: key prompt</h3>
+  <a href="playground_prompt.png"><img src="playground_prompt.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>While a node of the combo runs in the playground.</dd>
+    <dt>What causes it</dt><dd>A click in the viewport pressed VA_TestAttack, so the combo started its first node, Walk.</dd>
+    <dt>Elements</dt><dd>The first overlay line names the running node: "Input: Walk. Esc releases the keys." The line under it lists Walk's rules the way the wire labels show them: "LMB +1 WIN INT -&gt; Strike".</dd>
+  </dl>
+</article>
+
+<article class="card wide">
+  <h3>Playground: the camera follows</h3>
+  <a href="playground_camera.png"><img src="playground_camera.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>While a node with root motion moves the character.</dd>
+    <dt>What causes it</dt><dd>Walk's animation moves the character forward. The camera keeps its distance, so the character stays in place on screen while the floor and the dummy move.</dd>
+    <dt>Elements</dt><dd>Two frames 0.8 s apart, side by side.</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Playground: against the target dummy</h3>
+  <a href="playground_target.png"><img src="playground_target.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>A node that requires a target runs in the playground.</dd>
+    <dt>What causes it</dt><dd>Strike has Requires Target set. The dummy is the only target, so Strike runs against it.</dd>
+    <dt>Elements</dt><dd>Character attacking the dummy. The overlay names Strike and its one rule, "auto -&gt; End".</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Playground: Target off</h3>
+  <a href="playground_no_target.png"><img src="playground_no_target.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>After unticking Target.</dd>
+    <dt>What causes it</dt><dd>Without the dummy, nodes that require a target cannot start.</dd>
+    <dt>Elements</dt><dd>The character alone, Target unticked, the overlay back to "Input: waiting for IA_VA_TestAttack."</dd>
+  </dl>
+</article>
+
+<article class="card">
+  <h3>Playground: charging</h3>
+  <a href="playground_charging.png"><img src="playground_charging.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>While the player holds a key that has hold levels.</dd>
+    <dt>What causes it</dt><dd>The mouse button is held on node A, whose key has a tap, a 0.5 s hold and a 1.0 s hold. The line shows the highest level reached so far.</dd>
+    <dt>Elements</dt><dd>"Charging: hold 0.5s reached" in amber (ChargeOn) under the node line "Input: A. Esc releases the keys.", then the prompt "VA_TestAttack tap -&gt; B, hold 0.5s INT -&gt; C, hold 1.0s INT -&gt; D". Key display is Action here, so the prompt shows the action.</dd>
+  </dl>
+</article>
+
+<article class="card wide strip">
+  <h3>PIE: Gameplay Debugger</h3>
+  <a href="pie_gameplay_debugger.png"><img src="pie_gameplay_debugger.png" alt=""></a>
+  <dl>
+    <dt>When you see it</dt><dd>In PIE with the Gameplay Debugger open and its VA_Combo category on.</dd>
+    <dt>What causes it</dt><dd>The player's pawn plays A of CG_VA_Basic. Every other category is off.</dd>
+    <dt>Elements</dt><dd>The debugger's category row, then the VA_Combo lines: driver or copy, graph, node, pending trigger, window, charge level, target and executor.</dd>
+  </dl>
+</article>
+
+</div>
+
+</section>
+
+<section aria-labelledby="style">
+<h2 id="style">Style values</h2>
+<p>Read from the editor code (VA_ComboGraphPresentation.cpp, VA_ComboGraphNode.cpp, VA_ComboGraphTerminalNode.cpp, VA_ComboChipCache.cpp, VA_ComboConnectionDrawingPolicy.cpp, VA_ComboTimelineStrip.cpp, VA_ComboNodeTooltip.cpp). Sizes are graph units. Font sizes are Slate sizes, which are points at 96 DPI: multiply by 1.33 for pixels at 100 %.</p>
+
+<h3>Colours</h3>
+<table>
+<tr><th>Name in code</th><th>Value</th><th>Used for</th></tr>
+<tr><td>NodeBody</td><td><span class="pair"><span class="swatch" style="background: var(--ue-NodeBody)"></span><code>#202326</code></span></td><td>Combo node background</td></tr>
+<tr><td>NodeBorder</td><td><span class="pair"><span class="swatch" style="background: var(--ue-NodeBorder)"></span><code>#34393E</code></span></td><td>Combo node border, 1 unit</td></tr>
+<tr><td>Accent</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Accent)"></span><code>#E0A43A</code></span></td><td>Left stripe of a node without issues, node tooltip header (at 22 % opacity), warning "!" in the tooltip</td></tr>
+<tr><td>Title</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Title)"></span><code>#F1F1F1</code></span></td><td>Node title</td></tr>
+<tr><td>TagText, TagBack</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TagText)"></span><code>#C9C9C9</code></span> on <span class="pair"><span class="swatch" style="background: var(--ue-TagBack)"></span><code>#2F343A</code></span></td><td>Speed tag, "Combo node" tag in the tooltip</td></tr>
+<tr><td>Mono</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Mono)"></span><code>#B4BAC0</code></span></td><td>Montage name on the node</td></tr>
+<tr><td>Dim</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Dim)"></span><code>#7F878F</code></span></td><td>Montage length on the node</td></tr>
+<tr><td>FlagText, FlagBack</td><td><span class="pair"><span class="swatch" style="background: var(--ue-FlagText)"></span><code>#C8C8C8</code></span> on <span class="pair"><span class="swatch" style="background: var(--ue-FlagBack)"></span><code>#2A2E33</code></span></td><td>Flag chips</td></tr>
+<tr><td>Thumbnail frame</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ThumbnailFrame)"></span><code>#0D0D0D</code></span></td><td>Behind the montage thumbnail, node and tooltip</td></tr>
+<tr><td>StripBack</td><td><span class="pair"><span class="swatch" style="background: var(--ue-StripBack)"></span><code>#2B2F34</code></span></td><td>Timeline strip background</td></tr>
+<tr><td>Window</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Window)"></span><code>#E0A43A</code></span> at 70 %</td><td>Window span on the timeline, window mark on wire labels and in the tooltip</td></tr>
+<tr><td>Event</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Event)"></span><code>#FF6B6B</code></span></td><td>Event tick on the timeline</td></tr>
+<tr><td>BlendOut</td><td><span class="pair"><span class="swatch" style="background: var(--ue-BlendOut)"></span><code>#444A51</code></span></td><td>Blend-out stripes</td></tr>
+<tr><td>Running</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Running)"></span><code>#2AD4FF</code></span></td><td>Running ring and glow, running wire, playhead</td></tr>
+<tr><td>Selected</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Selected)"></span><code>#F0C24B</code></span></td><td>Selection outline of nodes, selected wire label border and outline</td></tr>
+<tr><td>Breakpoint</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Breakpoint)"></span><code>#E53935</code></span></td><td>Breakpoint dot, PAUSED tag, paused ring and glow</td></tr>
+<tr><td>Breakpoint ring</td><td><span class="pair"><span class="swatch" style="background: var(--ue-BreakpointRing)"></span><code>#111111</code></span></td><td>Dark ring around the breakpoint dot</td></tr>
+<tr><td>PausedArrow</td><td><span class="pair"><span class="swatch" style="background: var(--ue-PausedArrow)"></span><code>#FFD54A</code></span></td><td>Paused arrow left of the node</td></tr>
+<tr><td>Warning</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Warning)"></span><code>#F0B43A</code></span></td><td>Warning pulse, left stripe with warnings, wire label border with a warning</td></tr>
+<tr><td>WarningBadge</td><td><span class="pair"><span class="swatch" style="background: var(--ue-WarningBadge)"></span><code>#B8860B</code></span></td><td>"N ISSUES" badge with warnings only, text <code>#111111</code></td></tr>
+<tr><td>Error</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Error)"></span><code>#E53935</code></span></td><td>Error pulse, left stripe, badge (white text) and wire label border with an error, "not connected" in the tooltip, error "!"</td></tr>
+<tr><td>PinNumber</td><td><span class="pair"><span class="swatch" style="background: var(--ue-PinNumber)"></span><code>#6E757C</code></span></td><td>Rule numbers beside output pins and in the tooltip, tooltip footer</td></tr>
+<tr><td>Pins</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Pins)"></span><code>#FFFFFF</code></span></td><td>Pin tint, with the engine's pin images</td></tr>
+<tr><td>Wire</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Wire)"></span><code>#B9B9B9</code></span></td><td>Wires and arrowheads</td></tr>
+<tr><td>ChipBack, ChipBorder</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ChipBack)"></span><code>#2A2D31</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-ChipBorder)"></span><code>#50565E</code></span></td><td>Wire label background and border</td></tr>
+<tr><td>ChipText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ChipText)"></span><code>#E6E6E6</code></span></td><td>"start" on the Start label, "tap" and "hold 0.5s" on hold labels</td></tr>
+<tr><td>KeyBack, KeyText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-KeyBack)"></span><code>#D9D9D9</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-KeyText)"></span><code>#111111</code></span></td><td>Key cap on wire labels and in the tooltip, text on the warning badge and the "!" marks</td></tr>
+<tr><td>ActionBack, ActionText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ActionBack)"></span><code>#3B4F63</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-ActionText)"></span><code>#E8F2FB</code></span></td><td>Action name box</td></tr>
+<tr><td>MoreKeys</td><td><span class="pair"><span class="swatch" style="background: var(--ue-MoreKeys)"></span><code>#9FB3C4</code></span></td><td>"+N"</td></tr>
+<tr><td>Interrupt</td><td><span class="pair"><span class="swatch" style="background: var(--ue-Interrupt)"></span><code>#FF9F7A</code></span></td><td>"INT"</td></tr>
+<tr><td>EventText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-EventText)"></span><code>#FF8F8F</code></span></td><td>"EVT Hit", "no key"</td></tr>
+<tr><td>AutoText, AutoBack</td><td><span class="pair"><span class="swatch" style="background: var(--ue-AutoText)"></span><code>#9FB3C4</code></span> on <span class="pair"><span class="swatch" style="background: var(--ue-AutoBack)"></span><code>#23272B</code></span></td><td>"auto" label</td></tr>
+<tr><td>ChargeOn, ChargeOff</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ChargeOn)"></span><code>#FFCF5A</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-ChargeOff)"></span><code>#4A4F57</code></span></td><td>Lit and unlit bars of the hold meter, on wire labels and in the node tooltip. ChargeOn also colours the "Charging" line in the input playground.</td></tr>
+<tr><td>Face buttons</td><td><span class="pair"><span class="swatch" style="background: var(--ue-FaceA)"></span><code>#2F8F3E</code></span> A, <span class="pair"><span class="swatch" style="background: var(--ue-FaceB)"></span><code>#B23A3A</code></span> B, <span class="pair"><span class="swatch" style="background: var(--ue-FaceX)"></span><code>#2F62B3</code></span> X, <span class="pair"><span class="swatch" style="background: var(--ue-FaceY)"></span><code>#B39B2F</code></span> Y</td><td>Round gamepad buttons, white bold letter</td></tr>
+<tr><td>StartText, StartBorder</td><td><span class="pair"><span class="swatch" style="background: var(--ue-StartText)"></span><code>#9FD3FF</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-StartBorder)"></span><code>#3D4A55</code></span></td><td>Start pill text and border</td></tr>
+<tr><td>EndText, EndBorder</td><td><span class="pair"><span class="swatch" style="background: var(--ue-EndText)"></span><code>#FFB4A8</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-EndBorder)"></span><code>#5A3D3A</code></span></td><td>End pill text and border</td></tr>
+<tr><td>TerminalBack</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TerminalBack)"></span><code>#1F262C</code></span></td><td>Start and End pill background</td></tr>
+<tr><td>HopBack, HopBorder, HopText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-HopBack)"></span><code>#22262A</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-HopBorder)"></span><code>#7A8794</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-HopText)"></span><code>#AAB4BE</code></span></td><td>Transition node background, dashed border, text</td></tr>
+<tr><td>TooltipBack, TooltipBorder</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TooltipBack)"></span><code>#111214</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-TooltipBorder)"></span><code>#4B5159</code></span></td><td>Node tooltip background and border</td></tr>
+<tr><td>TooltipLabel, TooltipValue</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TooltipLabel)"></span><code>#7F868E</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-TooltipValue)"></span><code>#E3E6EA</code></span></td><td>Tooltip row labels and tick labels, row values</td></tr>
+<tr><td>Tooltip section and conditions</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TooltipSection)"></span><code>#8F969E</code></span></td><td>Section titles (TRANSITIONS, MOVEMENT and so on), the conditions column</td></tr>
+<tr><td>TooltipLine</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TooltipLine)"></span><code>#23272C</code></span></td><td>Divider lines in the tooltip</td></tr>
+<tr><td>ExecutorText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ExecutorText)"></span><code>#9FD3FF</code></span></td><td>Executor name in the tooltip header</td></tr>
+<tr><td>Tooltip target</td><td><span class="pair"><span class="swatch" style="background: var(--ue-TooltipTarget)"></span><code>#FFFFFF</code></span></td><td>Target column, tooltip title</td></tr>
+<tr><td>WarningBack, WarningText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-WarningBack)"></span><code>#2A2210</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-WarningText)"></span><code>#F3CF7A</code></span></td><td>Tooltip problems panel with warnings only, warning text</td></tr>
+<tr><td>ErrorBack, ErrorText</td><td><span class="pair"><span class="swatch" style="background: var(--ue-ErrorBack)"></span><code>#2D1918</code></span>, <span class="pair"><span class="swatch" style="background: var(--ue-ErrorText)"></span><code>#FFA096</code></span></td><td>Tooltip problems panel with an error, error text</td></tr>
+</table>
+
+<h3>Sizes, radii and line widths</h3>
+<table>
+<tr><th>Element</th><th>Value</th><th>Notes</th></tr>
+<tr><td>Combo node</td><td>236 wide, height from content</td><td>Corner radius 5 (border), 4 (body). Border 1.</td></tr>
+<tr><td>Left stripe</td><td>4 wide</td><td>Full node height</td></tr>
+<tr><td>Header padding</td><td>left 6, top 6, right 10, bottom 5</td><td>Title and speed tag</td></tr>
+<tr><td>Body padding</td><td>left 6, right 14, bottom 9</td><td>Thumbnail and info. Info column starts 9 right of the thumbnail.</td></tr>
+<tr><td>Thumbnail</td><td>76 by 76</td><td>Radius 4, 1 unit frame. Rendered at 128 pixels.</td></tr>
+<tr><td>Speed tag</td><td>padding 7 left and right</td><td>Radius 8</td></tr>
+<tr><td>Flag chips</td><td>padding 4 left and right, 4 apart</td><td>Radius 3. At most 4 per node.</td></tr>
+<tr><td>Timeline strip (node)</td><td>10 high</td><td>Radius 3. Stripes 3 on, 3 off. Event tick 2 wide. Playhead 2 wide, halo 6 wide at 35 %.</td></tr>
+<tr><td>Timeline strip (tooltip)</td><td>16 high, 536 wide</td><td>Tick labels: one closer than 50 to the previous is left out, except the length.</td></tr>
+<tr><td>Badge, PAUSED tag</td><td>padding 6 left and right, 4 apart</td><td>Radius 3. Sit 10 above the top edge, 6 from the right.</td></tr>
+<tr><td>Breakpoint dot</td><td>14 across, red dot 10</td><td>Top-left corner, 8 outside the node</td></tr>
+<tr><td>Paused arrow</td><td>16 by 18</td><td>30 left of the node, 2 down. Engine image Graph.Arrow.</td></tr>
+<tr><td>Pins</td><td>engine pin images</td><td>10 outside the node edges. Outputs 3 apart vertically.</td></tr>
+<tr><td>Selection outline</td><td>2 wide, 5 outside the node</td><td>Radius 10</td></tr>
+<tr><td>Running look</td><td>ring 2 wide, 2 outside, glow 16 at 55 %</td><td>The glow is 6 rings fading outward.</td></tr>
+<tr><td>Paused look</td><td>ring 2 wide, 2 outside, glow 18 at 60 %</td><td></td></tr>
+<tr><td>Issue pulse</td><td>ring 1 wide 1 outside (opacity 35 % to 100 %), ring 1 wide 2 outside (0 to 100 %), glow 22 (0 to 85 %)</td><td>Period 1.6 s. Strength = 0.5 - 0.5 cos(2 pi t / 1.6), a smooth ease in and out. Dimmest at 0 s, brightest at 0.8 s. Running and paused replace the pulse.</td></tr>
+<tr><td>Wire</td><td>2 wide, running 3 wide</td><td>Engine spline and arrowhead</td></tr>
+<tr><td>Wire label</td><td>height text + 6, padding left 4 (8 without a key box), right 8, 5 between parts</td><td>Radius 12 outside, 11 inside, border 1. Selected adds a 1 unit gold outline.</td></tr>
+<tr><td>Key cap, action box</td><td>3 from the label's top and bottom, padding 4 (key) or 5 (action)</td><td>Radius 3</td></tr>
+<tr><td>Face button</td><td>16 across</td><td>Round</td></tr>
+<tr><td>Window mark</td><td>14 by 10 (12 by 9 in the tooltip)</td><td>Radius 2</td></tr>
+<tr><td>Hold meter</td><td>bars 4 by 10, 2 apart (4 by 9 in the tooltip)</td><td>One bar per hold level of the key on the node, lit up to the label's level</td></tr>
+<tr><td>Wire label placement</td><td>wire middle, then 5 % steps from 10 % to 90 % of the wire</td><td>Otherwise above or below the middle, 4 clear of the nodes</td></tr>
+<tr><td>Start and End pills</td><td>padding Start 14, 7, 26, 7 and End 22, 7, 14, 7</td><td>Radius 16 (border), 15 (body). Border 1.</td></tr>
+<tr><td>Transition node</td><td>padding 14, 7, 12, 7</td><td>Radius 5. Dashed border 1 wide, 4 on, 3 off.</td></tr>
+<tr><td>Node tooltip</td><td>560 wide</td><td>Radius 6 (border), 5 (body), border 1. Header padding 12 by 8. Thumbnail 132, rendered at 256 pixels. Label column 92. Section padding 12, 6, 12, 8.</td></tr>
+</table>
+
+<h3>Fonts</h3>
+<p>The editor uses the engine's default font (Roboto) and its mono font (Droid Sans Mono). The mono font has no bold face, so bold mono text uses bold Roboto. The mockups used Segoe UI and Consolas.</p>
+<table>
+<tr><th>Text</th><th>Font</th><th>Size</th></tr>
+<tr><td>Node title</td><td>Bold</td><td>9.5</td></tr>
+<tr><td>Speed tag</td><td>Regular</td><td>7.5</td></tr>
+<tr><td>Montage name, length</td><td>Mono</td><td>8</td></tr>
+<tr><td>Flag chips</td><td>Mono</td><td>7</td></tr>
+<tr><td>Badge, PAUSED</td><td>Bold</td><td>7</td></tr>
+<tr><td>Rule numbers at the pins</td><td>Mono</td><td>7</td></tr>
+<tr><td>START, END</td><td>Bold, letter spacing 140</td><td>8.5</td></tr>
+<tr><td>"jump to", target name</td><td>Regular, Bold</td><td>8.5</td></tr>
+<tr><td>Wire label: key, action, +N, INT</td><td>Bold (mono bold)</td><td>8</td></tr>
+<tr><td>Wire label: start, no key, tap, hold, EVT, auto</td><td>Mono</td><td>8</td></tr>
+<tr><td>Tooltip title</td><td>Bold</td><td>11</td></tr>
+<tr><td>Tooltip "Combo node" tag, footer</td><td>Regular</td><td>7.5</td></tr>
+<tr><td>Tooltip executor name</td><td>Mono</td><td>7.5</td></tr>
+<tr><td>Tooltip section titles</td><td>Bold, letter spacing 100</td><td>7.5</td></tr>
+<tr><td>Tooltip row labels, problems</td><td>Regular</td><td>8.5</td></tr>
+<tr><td>Tooltip row values, rule numbers</td><td>Mono</td><td>8</td></tr>
+<tr><td>Tooltip key cap</td><td>Mono bold</td><td>7.5</td></tr>
+<tr><td>Tooltip conditions, target</td><td>Regular, Bold</td><td>8</td></tr>
+<tr><td>Tooltip tick labels</td><td>Mono</td><td>7</td></tr>
+<tr><td>Tooltip "!" marks</td><td>Bold</td><td>7</td></tr>
+</table>
+
+</section>
+
+<section aria-labelledby="issues">
+<h2 id="issues">Known issues</h2>
+<p>Found while capturing. None of them was changed for this catalog.</p>
+<div class="grid">
+<article class="card issue">
+  <h3>Flag chips run past the node</h3>
+  <a href="node_flags.png"><img src="node_flags.png" alt=""></a>
+  <p>With four flags (WIN 30-70%, GROUND, AIR, TARGET) the row is wider than the node: TARGET sits outside the right edge, under the output pin and its number. A fifth flag (WARP 300 here) is dropped without any sign.</p>
+</article>
+
+<article class="card issue">
+  <h3>Long names collide and clip</h3>
+  <a href="node_long_names.png"><img src="node_long_names.png" alt=""></a>
+  <p>A long node title runs under the speed tag: "Heavy Overhead Slam Into Ground Finisher" is cut inside "Ground", right against "x1.0". A long montage name is cut at the node edge without an ellipsis.</p>
+</article>
+
+<article class="card issue">
+  <h3>Many outputs overflow the node</h3>
+  <a href="node_outputs_8.png"><img src="node_outputs_8.png" alt=""></a>
+  <p>Eight output pins are taller than the node body. Pin 1 sits at the very top beside the speed tag, pin 4 beside the end of the timeline strip, and the node grows with an empty area under the timeline.</p>
+</article>
+
+<article class="card issue">
+  <h3>Wire labels pile up</h3>
+  <a href="node_outputs_8_wires.png"><img src="node_outputs_8_wires.png" alt=""></a>
+  <p>When many wires lead to one node, their labels stack and overlap. Placement only keeps labels clear of nodes, not of other labels. Rules that differ only by their conditions also get identical labels (two "VA_TestAttack, window, INT").</p>
+</article>
+
+<article class="card issue">
+  <h3>Rings around pills are rectangles</h3>
+  <a href="start_unlinked.png"><img src="start_unlinked.png" alt=""></a>
+  <p>The issue pulse and the selection outline of Start and End use the combo node frame, a rounded rectangle, not the pill shape. The badge sits on the pill border. Also in start_selected.png.</p>
+</article>
+
+<article class="card issue">
+  <h3>Input pin crowds the title and borders</h3>
+  <a href="node_default.png"><img src="node_default.png" alt=""></a>
+  <p>The input pin sits on the amber stripe right next to the title. On transition nodes it covers the dashed border and almost touches "jump to" (transition_target.png).</p>
+</article>
+
+<article class="card issue">
+  <h3>Paused arrow meets the incoming wire</h3>
+  <a href="node_pie_paused.png"><img src="node_pie_paused.png" alt=""></a>
+  <p>The yellow paused arrow is drawn over the arrowhead of the wire coming into the node.</p>
+</article>
+
+<article class="card issue">
+  <h3>No hover feedback on nodes</h3>
+  <a href="node_hovered.png"><img src="node_hovered.png" alt=""></a>
+  <p>A hovered node looks the same as a resting one until its tooltip opens.</p>
+</article>
+
+<article class="card issue">
+  <h3>Light tooltip next to dark ones</h3>
+  <a href="chip_tooltip.png"><img src="chip_tooltip.png" alt=""></a>
+  <p>The wire label tooltip is the engine's plain light tooltip, while the node tooltip is dark and styled.</p>
+</article>
+
+<article class="card issue">
+  <h3>Tooltip values wrap mid-phrase</h3>
+  <a href="tooltip_full.png"><img src="tooltip_full.png" alt=""></a>
+  <p>In TARGET AND WARP the value column is narrow, so "up to 1,500 cm" breaks between the number and "cm". In the montage rows, the Events value breaks "at 0.40 s" before the "s".</p>
+</article>
+
+<article class="card issue">
+  <h3>Rule rows in Details have no summary</h3>
+  <a href="details_rule.png"><img src="details_rule.png" alt=""></a>
+  <p>Each rule in the Details panel shows only "Index [0]" and "10 members", so the highlighted row does not say which rule it is.</p>
+</article>
+
+<article class="card issue">
+  <h3>Engine overlays over the graph</h3>
+  <a href="graph_simulating.png"><img src="graph_simulating.png" alt=""></a>
+  <p>During PIE the zoom text ("Zoom 1:1") shows behind "SIMULATING", as here. The large "COMBO GRAPH" corner text is also drawn on top of the graph, so a node near the bottom right sits under it. Both come from the engine's graph editor.</p>
+</article>
+
+<article class="card issue">
+  <h3>Preview overlay text is hard to read</h3>
+  <a href="preview_playing.png"><img src="preview_playing.png" alt=""></a>
+  <p>The Preview tab's status text and the Loop, Input and Target labels are white with no backing, so over the bright sky they lose contrast.</p>
+</article>
+
+<article class="card issue">
+  <h3>Waiting line names the action asset</h3>
+  <a href="playground_idle.png"><img src="playground_idle.png" alt=""></a>
+  <p>Before the first press, the playground says "waiting for IA_VA_TestAttack", the action's asset name. Wire labels and the playground prompt drop the "IA_" and show "VA_TestAttack" (playground_charging.png).</p>
+</article>
+
+<article class="card issue">
+  <h3>Raised label floats near another wire</h3>
+  <a href="graph_charge.png"><img src="graph_charge.png" alt=""></a>
+  <p>When key display is Action, Light 1's "hold 0.5s" label is too wide for its short wire to Heavy, so it moves above the wire's middle. There it sits on the "tap" wire to Light 2, and nothing shows which wire it belongs to. A short leader line, or keeping a raised label closer to its own wire, would fix it.</p>
+</article>
+</div>
+
+</section>
+
+</main>
+<script>
+// Marks the rail link of the section crossing the top third of the window
+const railLinks = new Map([...document.querySelectorAll('nav a')].map((a) => [a.hash.slice(1), a]));
+const sectionSpy = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    railLinks.forEach((a) => a.removeAttribute('aria-current'));
+    railLinks.get(entry.target.getAttribute('aria-labelledby'))?.setAttribute('aria-current', 'true');
+  }
+}, { rootMargin: '0px 0px -70% 0px' });
+document.querySelectorAll('section[aria-labelledby]').forEach((section) => sectionSpy.observe(section));
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "VA Tracer",
+	"Description": "Melee hit traces: trace windows, opened from anim notify states or from code, sweep spheres, capsules, boxes or a weapon's own collision along its sockets every frame on worker threads, and report each hit. Works without the combo sequencer.",
+	"Category": "Gameplay",
+	"CreatedBy": "Vanan Andreas",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "VA_Tracer",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

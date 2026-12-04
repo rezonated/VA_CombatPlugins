@@ -1,0 +1,39 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "VA Combo Sequencer Tracer Tests",
+	"Description": "Automation tests for the VA Combo Sequencer Tracer bridge. They use the combo test plugin's generated content.",
+	"Category": "Testing",
+	"CreatedBy": "Vanan Andreas",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "VA_ComboSequencerTracerTests",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "VA_ComboSequencerTracer",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_ComboSequencerTests",
+			"Enabled": true
+		},
+		{
+			"Name": "VA_Tracer",
+			"Enabled": true
+		}
+	]
+}
